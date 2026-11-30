@@ -143,7 +143,7 @@ public partial class MainWindow : Window
 
     private void OpenSettings()
     {
-        var dialog = new SettingsWindow(_viewModel.Settings, _viewModel.Community) { Owner = this };
+        var dialog = new SettingsWindow(_viewModel.Settings, _viewModel.Community, () => _viewModel.Diagnostics) { Owner = this };
         if (dialog.ShowDialog() != true) return;
         try
         {

@@ -22,6 +22,8 @@ public sealed class HistoryStoreTests
             Assert.Null(all[0].Board1);
             Assert.Null(all[1].Fan2Rpm);
             Assert.Equal(64.1, all[1].PowerWatts);
+            var reopened = new HistoryStore(path, false);
+            Assert.Equal(2, (await reopened.QueryAsync(now.AddDays(-110), now.AddMinutes(1))).Count);
             Assert.Equal(1, await store.PurgeAsync(90, now));
             Assert.Single(await store.QueryAsync(now.AddDays(-110), now.AddMinutes(1)));
         }

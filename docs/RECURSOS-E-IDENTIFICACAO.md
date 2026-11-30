@@ -1,0 +1,20 @@
+# Recursos visuais e identificação SNMP
+
+## Fotografia do CCR1072
+
+- Arquivo local: `src/BCThermal/Assets/ccr1072-official.png` (PNG com canal alfa; a interface recorta apenas as margens transparentes ao exibir).
+- Origem oficial: [página do CCR1072-1G-8S+](https://mikrotik.com/product/CCR1072-1G-8Splus), [imagem publicada pela MikroTik](https://cdn.mikrotik.com/web-assets/rb_images/1055_lg.png).
+- SHA-256 do arquivo: `501095316DC4930CAEA34E4A079516A525D10B475DCFE2BFF01E27661DF08376`.
+- Direitos: © MikroTik. A [política de marca](https://mikrotik.com/logo) identifica os recursos da marca como proprietários e não apresenta licença aberta para esta foto. A imagem oficial aparece apenas como referência visual do modelo em uso interno; antes de distribuir o aplicativo ou a foto externamente, obter autorização do titular. A foto não afirma que o equipamento conectado é esse modelo.
+
+O ícone `app.ico` foi criado para o BC Monitoramento, sem logotipo ou símbolo da MikroTik. O PNG de origem está em `src/BCThermal/Assets/app-icon-source.png`.
+
+## OIDs de identificação
+
+| Campo | OID consultado por SNMP GET | Fonte |
+| --- | --- | --- |
+| Identidade real (`sysName`) | `1.3.6.1.2.1.1.5.0` | [Documentação SNMP da MikroTik](https://help.mikrotik.com/docs/spaces/ROS/pages/8978519/SNMP) |
+| Modelo (`mtxrBoardName`) | `1.3.6.1.4.1.14988.1.1.7.9.0` | [MIKROTIK-MIB oficial](https://download.mikrotik.com/routeros/7.25.2/mikrotik.mib), ramo `mtxrSystem 9` |
+| RouterOS (`mtxrLicVersion`) | `1.3.6.1.4.1.14988.1.1.4.4.0` | [MIKROTIK-MIB oficial](https://download.mikrotik.com/routeros/7.25.2/mikrotik.mib), ramo `mtxrLicense 4`, descrito como versão de software |
+
+MIB consultado em 30/11/2026; SHA-256 `0732794B2BE96BB283F179434639DEBE4DF5C763A4C8067DE3AACCEA73D72910`. A disponibilidade desses campos depende do RouterOS instalado. Ausência de resposta é exibida como indisponível; `mtxrFirmwareVersion` descreve firmware e não é confundido com a versão do RouterOS. A identidade exibida vem de `sysName`, e o modelo retornado é comparado com `CCR1072-1G-8S+` sem substituir a identidade real.

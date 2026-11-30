@@ -11,9 +11,9 @@ As capturas mostram a área cliente renderizada pelo WPF. A barra de título nat
 ## Painel expandido
 
 - [Mínimo 640 × 480](expandido-640x480.png), [inicial 960 × 720](expandido-simulacao.png), [1200 × 800](expandido-1200x800.png) e [maximizado](expandido-maximizado.png).
-- [Sete dias em 640 × 480](historico-7dias.png), [séries opcionais de CPU e Placa 2](historico-series-opcionais.png), [ausência de histórico](historico-sem-dados.png) e [diagnóstico aberto](diagnostico-expandido.png).
-- [Configurações](configuracoes.png).
+- [Sete dias em 640 × 480](historico-7dias.png), [séries opcionais de CPU e Placa 2](historico-series-opcionais.png) e [ausência de histórico](historico-sem-dados.png).
+- [Configurações](configuracoes.png) e [Configurações → Diagnóstico SNMP](diagnostico-snmp.png). O dashboard não tem uma área de diagnóstico.
 
 Execute `dotnet run --project tools/LayoutQa/LayoutQa.csproj -c Release` para repetir as capturas. O roteiro percorre 29 larguras expandidas, alterna os modos repetidamente, verifica a restauração compacta após maximizar, testa os cantos do monitor e a recuperação de posição fora da tela, reinicia a janela para conferir a persistência independente e simula o enquadramento após reduzir a área útil para 1366 × 768.
 
-O monitor usado estava em **100% de DPI**. O roteiro também rasteriza o modo compacto em 125% e 150% e o expandido em 125% e 150%; isso verifica legibilidade das capturas, mas não substitui uma sessão Windows com essas escalas. A troca real de resolução e a exibição via RealVNC ainda dependem do ambiente de implantação.
+O monitor usado estava em **100% de DPI**. O roteiro também rasteriza o modo compacto em [125%](compacto-125dpi.png) e [150%](compacto-150dpi.png) e o expandido em [125%](expandido-125dpi.png) e [150%](expandido-150dpi.png); isso verifica legibilidade das capturas, mas não substitui uma sessão Windows com essas escalas. A troca real de resolução e a exibição via RealVNC ainda dependem do ambiente de implantação.

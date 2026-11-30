@@ -25,8 +25,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     };
     private ThermalSnapshot? _snapshot;
     private DateTimeOffset? _lastSuccess;
+    private DateTimeOffset? _lastAttempt;
     private Task? _loop;
+    private Task? _refreshPoll;
     private string _detail = "Aguardando primeira leitura.";
+    private string? _lastCommunicationError;
     private int _settingsVersion;
 
     public AppSettings Settings { get; private set; }
@@ -43,14 +46,15 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         _elapsedTimer.Tick += (_, _) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ElapsedSinceSuccess)));
     }
 
-    public string DeviceName => Settings.SimulationEnabled ? "CCR1072" : $"CCR1072 · {Settings.DeviceAddress}";
+    public string DeviceName => Settings.SimulationEnabled ? "CCR1072" :
+        _identification?.Identity.Value ?? "Identidade SNMP pendente";
     public string Mode => Settings.SimulationEnabled ? "DADOS SIMULADOS" : "SNMPv2c";
     public string ModeShort => Settings.SimulationEnabled ? "SIMULAÇÃO" : "SNMP";
-    public string Connection => _snapshot?.IsOnline == true ? "ONLINE" : "OFFLINE";
+    public string Connection => _snapshot?.IsOnline == true ? "CONECTADO" : "DESCONECTADO";
     public Brush ConnectionBrush => _snapshot?.IsOnline == true ? StableAccent : UnavailableAccent;
-    public string BoardTemperature => Format(_snapshot?.Board1.Celsius);
-    public string CpuTemperature => Format(_snapshot?.Cpu.Celsius);
-    public string Board2Temperature => Format(_snapshot?.Board2.Celsius);
+    public string BoardTemperature => Format(ValidTemperature(_snapshot?.Board1.Celsius));
+    public string CpuTemperature => Format(ValidTemperature(_snapshot?.Cpu.Celsius));
+    public string Board2Temperature => Format(ValidTemperature(_snapshot?.Board2.Celsius));
     public string StatusText => ThermalRules.Description(ThermalRules.Evaluate(_snapshot, Settings));
     public string StatusLabel => ThermalRules.Evaluate(_snapshot, Settings) switch
     {
@@ -89,13 +93,29 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     {
         get
         {
-            if (_snapshot is null) return "Nenhuma resposta recebida.";
             string Line(SensorReading sensor) => $"{sensor.Name}\nOID: {sensor.Oid}\nTipo: {sensor.DataType} · Bruto: {sensor.RawValue} · °C: {Format(sensor.Celsius)}";
-            return $"{_snapshot.Detail}\nÚltima tentativa: {_snapshot.Timestamp:dd/MM/yyyy HH:mm:ss}\nÚltimo sucesso: {LastUpdate}\n\n{Line(_snapshot.Board1)}\n\n{Line(_snapshot.Cpu)}\n\n{Line(_snapshot.Board2)}\n\n{HardwareDiagnostics}";
+            SensorReading Missing(string name, string oid) => new(name, oid, "Sem leitura", "—", null);
+            var board1 = _snapshot?.Board1 ?? Missing("Placa 1", SensorOids.Board1);
+            var cpu = _snapshot?.Cpu ?? Missing("CPU", SensorOids.Cpu);
+            var board2 = _snapshot?.Board2 ?? Missing("Placa 2", SensorOids.Board2);
+            var attempt = _lastAttempt?.ToString("dd/MM/yyyy HH:mm:ss") ?? "Nenhuma";
+            var success = _lastSuccess?.ToString("dd/MM/yyyy HH:mm:ss") ?? "Nenhuma";
+            return $"BC Monitoramento — diagnóstico SNMP\nModo: {Mode}\nEstado: {Connection}\n" +
+                $"Última tentativa: {attempt}\nÚltima resposta bem-sucedida com Placa 1: {success}\n" +
+                $"Comunicação: {_detail}\nÚltimo erro de comunicação: {_lastCommunicationError ?? "Nenhum"}\n" +
+                $"Compatibilidade: {CompatibilityWarning ?? "Sem incompatibilidade detectada."}\n\n" +
+                $"{IdentificationDiagnostics}\n\n{Line(board1)}\nDivisor: {Settings.Board1Divisor}\n\n" +
+                $"{Line(cpu)}\nDivisor: {Settings.CpuDivisor}\n\n" +
+                $"{Line(board2)}\nDivisor: {Settings.Board2Divisor}\n\n" +
+                $"Hardware — última tentativa: {(_lastHardwareAttempt == DateTimeOffset.MinValue ? "Nenhuma" : _lastHardwareAttempt.ToString("dd/MM/yyyy HH:mm:ss"))}\n" +
+                $"Erro de hardware: {_hardwareError ?? "Nenhum"}\n{HardwareDiagnostics}\n\n" +
+                $"Divisores de hardware: ventoinhas {Settings.FanDivisor}; consumo {Settings.PowerDivisor}; tensão {Settings.VoltageDivisor}; corrente {Settings.CurrentDivisor}.";
         }
     }
 
     private static string Format(double? value) => value is null ? "—" : value.Value.ToString("0.#", CultureInfo.GetCultureInfo("pt-BR")) + " °C";
+    private static double? ValidTemperature(double? value) => value is double number && double.IsFinite(number) &&
+        number is >= -50 and <= 200 ? number : null;
 
     private static Brush FrozenBrush(byte red, byte green, byte blue)
     {
@@ -126,6 +146,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         var version = _settingsVersion;
         var settings = Settings;
         var community = Community;
+        _lastAttempt = DateTimeOffset.Now;
         try
         {
             var collector = settings.SimulationEnabled ? (IThermalCollector)_simulation : _snmp;
@@ -133,9 +154,13 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             if (version != _settingsVersion) return;
             _snapshot = result;
             _detail = result.Detail;
-            if (result.IsOnline && result.Board1.Celsius is not null) _lastSuccess = result.Timestamp;
+            if (ThermalRules.Evaluate(result, settings) != ThermalLevel.Unavailable) _lastSuccess = result.Timestamp;
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            if (version == _settingsVersion) SetOffline("Tempo limite da consulta SNMP.");
+        }
+        catch (TimeoutException)
         {
             if (version == _settingsVersion) SetOffline("Tempo limite da consulta SNMP.");
         }
@@ -161,21 +186,31 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         _snapshot = new(false, Settings.SimulationEnabled, DateTimeOffset.Now,
             Empty("CPU", SensorOids.Cpu), Empty("Placa 1", SensorOids.Board1), Empty("Placa 2", SensorOids.Board2), reason);
         _detail = reason;
+        _lastCommunicationError = $"{DateTimeOffset.Now:dd/MM/yyyy HH:mm:ss} · {reason}";
     }
 
     public void UpdateSettings(AppSettings settings, string community)
     {
-        _store.Save(settings, community);
+        var previousStartup = WindowsStartupService.IsEnabled();
+        WindowsStartupService.Apply(settings.StartWithWindows);
+        try { _store.Save(settings, community); }
+        catch
+        {
+            WindowsStartupService.Apply(previousStartup);
+            throw;
+        }
         _settingsVersion++;
         Settings = settings;
         Community = community;
         _simulation.Reset();
         _snapshot = null;
         _lastSuccess = null;
+        _lastAttempt = null;
         _detail = "Aguardando primeira leitura.";
+        _lastCommunicationError = null;
         ResetMonitoring();
         Refresh();
-        _ = PollAsync(_stop.Token);
+        _refreshPoll = PollAsync(_stop.Token);
     }
 
     public void ToggleAlwaysOnTop()
@@ -200,7 +235,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     {
         _elapsedTimer.Stop();
         _stop.Cancel();
-        try { if (_loop is not null) await _loop; } catch (OperationCanceledException) { }
+        var active = new[] { _loop, _refreshPoll }.OfType<Task>().ToArray();
+        try { await Task.WhenAll(active); } catch (OperationCanceledException) { }
         _stop.Dispose();
         _readGate.Dispose();
     }

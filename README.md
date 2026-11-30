@@ -14,17 +14,19 @@ dotnet restore BCThermal.slnx
 dotnet run --project src/BCThermal/BCThermal.csproj
 ```
 
-O aplicativo inicia em **simulação**, com IP de documentação `192.0.2.1`. Em Configurações, escolha estabilidade, aquecimento gradual, temperatura crítica, recuperação térmica, perda de comunicação ou recuperação da comunicação. A indicação **SIMULAÇÃO** permanece visível em todos os layouts. **Ver mais** expande a janela com histórico, ventilação, energia, análise térmica e diagnóstico técnico.
+O aplicativo inicia em **simulação**, com IP de documentação `192.0.2.1`. Em Configurações, escolha estabilidade, aquecimento gradual, temperatura crítica, recuperação térmica, perda de comunicação ou recuperação da comunicação. A indicação **SIMULAÇÃO** permanece visível em todos os layouts. **Ver mais** expande a janela com histórico, ventilação, energia e análise térmica. O relatório técnico fica em **Configurações → Diagnóstico SNMP**, com botão para copiá-lo sem credenciais.
 
 As temperaturas são consultadas a cada 5 s por padrão; hardware, a cada 15 s. Uma amostra é gravada em SQLite a cada 30 s, com retenção inicial de 90 dias. Esses valores e os divisores SNMP podem ser alterados nas configurações. Os bancos `history.sqlite` e `history-simulation.sqlite` ficam em `%LOCALAPPDATA%\BCThermal` e nunca misturam os dois modos. Leituras ausentes ficam nulas. O gráfico oferece 15 min, 1 h, 6 h, 24 h e 7 d, além de linhas opcionais de CPU e Placa 2.
 
 ## SNMP real
 
-Em Configurações, informe o IP do equipamento, a porta UDP, a comunidade de leitura e desative a simulação. Use **Testar conexão** para uma consulta explícita dos três OIDs térmicos. O botão mostra o valor bruto e o tipo da Placa 1. Compare os valores térmicos e de hardware com `/system health gauges print` no equipamento e ajuste os divisores por grupo de sensores se necessário. Consulte [validação no servidor](docs/validacao-servidor.md).
+Em Configurações, informe o IP do equipamento, a porta UDP, a comunidade de leitura e desative a simulação. Use **Testar conexão** para uma consulta explícita dos três OIDs térmicos. O botão mostra o valor bruto e o tipo da Placa 1. A identificação real (`sysName`), o modelo e a versão do RouterOS são consultados separadamente por SNMP GET; veja [OIDs, fontes e licença da imagem](docs/RECURSOS-E-IDENTIFICACAO.md). Compare os valores térmicos e de hardware com `/system health gauges print` no equipamento e ajuste os divisores por grupo de sensores se necessário. Consulte o [checklist de validação no servidor](docs/validacao-servidor.md).
 
 Nenhum valor de comunidade é incluído no código. As preferências ficam em `%LOCALAPPDATA%\BCThermal\settings.json`; a comunidade é cifrada com DPAPI no arquivo `community.dat` para a conta Windows atual. O log local limitado fica em `errors.log` e registra somente contexto fixo e o tipo da exceção.
 
 Posição e tamanho de cada modo ficam em `%LOCALAPPDATA%\BCThermal\window-modes.json`. A janela inicia compacta em 300 × 240 DIPs; **Ver mais** abre o painel horizontal, e **Ver menos** restaura o tamanho e a posição compactos. Veja as diretrizes em [DESIGN.md](DESIGN.md).
+
+A opção **Iniciar com o Windows** é individual para a conta atual e usa `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; não requer administrador. Se o executável for movido, reative a opção no novo local.
 
 ## Compilar, testar e publicar
 
@@ -35,6 +37,8 @@ dotnet publish src/BCThermal/BCThermal.csproj -c Release -r win-x64 --self-conta
 ```
 
 Para repetir a validação visual dos dois modos e gerar capturas locais: `dotnet run --project tools/LayoutQa/LayoutQa.csproj -c Release`. Os resultados e as limitações do teste estão em [docs/visual](docs/visual/README.md).
+
+Para conferir a opção de inicialização do usuário: `dotnet run --project tools/LayoutQa/LayoutQa.csproj -c Release -- --startup-check`. O teste ativa e remove a entrada `HKCU\...\Run` e restaura qualquer valor anterior.
 
 Execute `publish\win-x64\BCThermal.exe` na máquina alvo. O SDK não é necessário nela. A distribuição pode conter arquivos auxiliares gerados pelo `dotnet publish`; mantenha todo o conteúdo da pasta. O aplicativo não instala serviços nem altera o MikroTik.
 
@@ -47,6 +51,6 @@ Execute `publish\win-x64\BCThermal.exe` na máquina alvo. O SDK não é necessá
 
 ## Limites da validação
 
-O sinal principal representa a temperatura da placa, não a temperatura ambiente. A análise local detecta tendências, sem identificar causa física. A resposta SNMP real e a escala dos sensores ainda devem ser validadas na rede autorizada. Não há alertas externos nem telemetria. PSU 2 em 0 V pode representar uma fonte ausente; o aplicativo não a classifica como defeituosa.
+O sinal principal representa a temperatura da placa, não a temperatura ambiente. A análise local detecta tendências, sem identificar causa física. A resposta SNMP real e a escala dos sensores ainda devem ser validadas na rede autorizada. Não há alertas externos nem telemetria. Fonte 2 em 0 V pode representar uma fonte ausente; o aplicativo não a classifica como defeituosa. O aplicativo ainda não está validado para produção.
 
 Referências: [SNMP MikroTik](https://help.mikrotik.com/docs/spaces/ROS/pages/8978519/SNMP), [Health MikroTik](https://help.mikrotik.com/docs/spaces/ROS/pages/25690117/Health), [SharpSnmpLib](https://github.com/lextudio/sharpsnmplib), [WPF](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/).

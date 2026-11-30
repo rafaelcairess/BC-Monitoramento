@@ -1,12 +1,47 @@
 <UserControl x:Class="BCThermal.ThermalAnalysisControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="MetricLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}"/>
+            <Setter Property="Margin" Value="0,0,8,6"/>
+        </Style>
+        <Style x:Key="MetricValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+    </UserControl.Resources>
     <StackPanel>
         <TextBlock Text="ANÁLISE TÉRMICA" Style="{StaticResource SectionHeading}"/>
-        <TextBlock Text="{Binding AnalysisSummary}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
+        <TextBlock Text="{Binding AnalysisSummary}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,7"/>
         <TextBlock Text="{Binding AnalysisExplanation}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,11"/>
         <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,0,0,11"/>
-        <TextBlock Text="{Binding AnalysisMetrics}" FontFamily="Consolas" FontSize="10" TextWrapping="Wrap"
-                   Foreground="{StaticResource SecondaryTextBrush}"/>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Style="{StaticResource MetricLabel}" Text="Variação · 5 min"/>
+            <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisDelta5}"/>
+            <TextBlock Grid.Row="1" Style="{StaticResource MetricLabel}" Text="Variação · 10 min"/>
+            <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisDelta10}"/>
+            <TextBlock Grid.Row="2" Style="{StaticResource MetricLabel}" Text="Variação · 15 min"/>
+            <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisDelta15}"/>
+            <TextBlock Grid.Row="3" Style="{StaticResource MetricLabel}" Text="Inclinação"/>
+            <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisSlope}"/>
+            <TextBlock Grid.Row="4" Style="{StaticResource MetricLabel}" Text="Média recente"/>
+            <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisAverage}"/>
+            <TextBlock Grid.Row="5" Style="{StaticResource MetricLabel}" Text="Até atenção"/>
+            <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisToWarning}"/>
+            <TextBlock Grid.Row="6" Style="{StaticResource MetricLabel}" Text="Até crítico"/>
+            <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisToCritical}"/>
+            <TextBlock Grid.Row="7" Style="{StaticResource MetricLabel}" Text="Aquecimento persistente"/>
+            <TextBlock Grid.Row="7" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisPersistent}"/>
+        </Grid>
     </StackPanel>
 </UserControl>

@@ -20,15 +20,13 @@ public partial class ExpandedDashboardView : UserControl
     {
         if (ContentGrid is null) return;
         var wide = ActualWidth >= 800;
-        OperatingContext.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
-        ChartPanel.Height = wide ? Math.Clamp(ActualHeight - 360, 260, 540) : Math.Clamp(ActualHeight * 0.38, 200, 265);
+        ChartPanel.Height = wide ? Math.Clamp(ActualHeight - 400, 240, 500) : Math.Clamp(ActualHeight * 0.38, 200, 265);
         if (wide)
         {
             Place(ChartPanel, 0, 0, 1, new Thickness(0, 0, 13, 13));
             Place(AnalysisPanel, 0, 1, 1, new Thickness(0, 0, 0, 13));
             Place(FanPanel, 1, 0, 1, new Thickness(0, 0, 13, 10));
             Place(EnergyPanel, 1, 1, 1, new Thickness(0, 0, 0, 10));
-            Grid.SetRow(DiagnosticsExpander, 2);
         }
         else
         {
@@ -36,7 +34,6 @@ public partial class ExpandedDashboardView : UserControl
             Place(AnalysisPanel, 1, 0, 1, new Thickness(0, 0, 7, 12));
             Place(EnergyPanel, 1, 1, 1, new Thickness(7, 0, 0, 12));
             Place(FanPanel, 2, 0, 2, new Thickness(0, 0, 0, 12));
-            Grid.SetRow(DiagnosticsExpander, 3);
         }
     }
 

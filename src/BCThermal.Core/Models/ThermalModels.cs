@@ -5,6 +5,14 @@ public enum SimulationScenario { Stable, Warning, Critical, Offline, Recovery, G
 
 public sealed record SensorReading(string Name, string Oid, string DataType, string RawValue, double? Celsius);
 
+public sealed record SnmpTextReading(string Name, string Oid, string DataType, string RawValue, string? Value);
+
+public sealed record DeviceIdentification(
+    DateTimeOffset Timestamp,
+    SnmpTextReading Identity,
+    SnmpTextReading BoardName,
+    SnmpTextReading RouterOsVersion);
+
 public sealed record ThermalSnapshot(
     bool IsOnline,
     bool IsSimulated,
@@ -50,4 +58,5 @@ public sealed class AppSettings
     public bool SimulationEnabled { get; set; } = true;
     public SimulationScenario Scenario { get; set; } = SimulationScenario.Stable;
     public bool AlwaysOnTop { get; set; }
+    public bool StartWithWindows { get; set; }
 }

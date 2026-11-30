@@ -8,6 +8,8 @@ namespace BCThermal;
 
 public partial class SettingsWindow : Window
 {
+    private readonly Func<string> _diagnosticProvider;
+    private string? _testResult;
     private sealed record SimulationChoice(string Name, SimulationScenario Value);
     private static readonly SimulationChoice[] Choices =
     [
@@ -19,10 +21,23 @@ public partial class SettingsWindow : Window
     public AppSettings? Result { get; private set; }
     public string Community => CommunityBox.Password;
 
-    public SettingsWindow(AppSettings current, string community)
+    public SettingsWindow(AppSettings current, string community, Func<string> diagnosticProvider)
     {
+        _diagnosticProvider = diagnosticProvider;
         InitializeComponent();
         SourceInitialized += (_, _) => WindowPlacementStore.ApplyDarkCaption(this);
+        Loaded += (_, _) =>
+        {
+            var work = new WindowPlacementStore().GetCurrentWorkArea(this);
+            MinWidth = Math.Min(480, work.Width);
+            MinHeight = Math.Min(420, work.Height);
+            MaxWidth = work.Width;
+            MaxHeight = work.Height;
+            Width = Math.Min(Width, work.Width);
+            Height = Math.Min(Height, work.Height);
+            Left = Math.Clamp(Left, work.Left, work.Right - Width);
+            Top = Math.Clamp(Top, work.Top, work.Bottom - Height);
+        };
         AddressBox.Text = current.DeviceAddress;
         PortBox.Text = current.SnmpPort.ToString();
         CommunityBox.Password = community;
@@ -46,6 +61,8 @@ public partial class SettingsWindow : Window
         ScenarioBox.ItemsSource = Choices;
         ScenarioBox.SelectedItem = Choices.First(choice => choice.Value == current.Scenario);
         TopmostCheck.IsChecked = current.AlwaysOnTop;
+        StartupCheck.IsChecked = WindowsStartupService.IsEnabled();
+        RefreshDiagnostic();
     }
 
     private AppSettings? ReadForm()
@@ -81,7 +98,8 @@ public partial class SettingsWindow : Window
             TrendObserveTenMinutes = trendObserve, TrendAbnormalFifteenMinutes = trendAbnormal,
             SimulationEnabled = SimulationCheck.IsChecked == true,
             Scenario = (ScenarioBox.SelectedItem as SimulationChoice)?.Value ?? SimulationScenario.Stable,
-            AlwaysOnTop = TopmostCheck.IsChecked == true
+            AlwaysOnTop = TopmostCheck.IsChecked == true,
+            StartWithWindows = StartupCheck.IsChecked == true
         };
         var errors = ThermalRules.Validate(settings);
         if (!settings.SimulationEnabled && string.IsNullOrWhiteSpace(Community))
@@ -119,13 +137,41 @@ public partial class SettingsWindow : Window
             Feedback.Text = snapshot.Board1.Celsius is null
                 ? "SNMP respondeu, mas a Placa 1 não apresentou valor válido. Confira o diagnóstico e a escala."
                 : $"SNMP respondeu. Placa 1: bruto {snapshot.Board1.RawValue}, tipo {snapshot.Board1.DataType}, interpretado {snapshot.Board1.Celsius:0.#} °C.";
+            _testResult = $"{DateTimeOffset.Now:dd/MM/yyyy HH:mm:ss}: {Feedback.Text}";
         }
         catch (Exception ex)
         {
             LocalLog.Error("Falha no teste SNMP", ex);
             Feedback.Text = $"Teste sem resposta válida ({ex.GetType().Name}). Verifique IP, porta, comunidade, rede e timeout.";
+            _testResult = $"{DateTimeOffset.Now:dd/MM/yyyy HH:mm:ss}: {Feedback.Text}";
         }
-        finally { TestButton.IsEnabled = true; }
+        finally { TestButton.IsEnabled = true; RefreshDiagnostic(); }
+    }
+
+    private void Tabs_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (SettingsTabs is not null && DiagnosticTab is not null && DiagnosticReportBox is not null &&
+            ReferenceEquals(e.Source, SettingsTabs) && DiagnosticTab.IsSelected) RefreshDiagnostic();
+    }
+
+    private void RefreshDiagnostic() => DiagnosticReportBox.Text = _diagnosticProvider() +
+        (_testResult is null ? "" : $"\n\nÚltimo teste manual nesta janela\n{_testResult}");
+
+    private void RefreshDiagnostic_Click(object sender, RoutedEventArgs e) => RefreshDiagnostic();
+
+    private void CopyDiagnostic_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            RefreshDiagnostic();
+            Clipboard.SetText(DiagnosticReportBox.Text);
+            DiagnosticFeedback.Text = "Relatório copiado sem credenciais.";
+        }
+        catch (Exception ex)
+        {
+            LocalLog.Error("Falha ao copiar diagnóstico", ex);
+            DiagnosticFeedback.Text = "Não foi possível copiar o relatório.";
+        }
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;

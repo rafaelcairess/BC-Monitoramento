@@ -26,17 +26,28 @@ public sealed class SnmpHardwareCollector : IHardwareCollector
         using var registration = timeout.Token.Register(() => socket.Dispose());
         var request = new GetRequestMessage(Messenger.RequestCounter.NextId, VersionCode.V2,
             new OctetString(community), variables);
-        var message = await request.GetResponseAsync(endpoint, socket).WaitAsync(timeout.Token).ConfigureAwait(false);
+        ISnmpMessage message;
+        try { message = await request.GetResponseAsync(endpoint, socket).WaitAsync(timeout.Token).ConfigureAwait(false); }
+        catch (Exception ex) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested &&
+                                   ex is OperationCanceledException or ObjectDisposedException or SocketException)
+        { throw new System.TimeoutException("Tempo limite da consulta de hardware SNMP.", ex); }
         if (message.Pdu().ErrorStatus.ToInt32() != 0)
             throw new InvalidOperationException("A resposta SNMP de hardware indicou erro.");
         var received = message.Variables().ToDictionary(item => item.Id.ToString(), item => item);
-        var sensors = Definitions(settings).ToDictionary(definition => definition.Oid,
-            definition => Parse(definition, received));
-        return new HardwareSnapshot(true, false, DateTimeOffset.Now, sensors,
-            received.Count == SensorOids.Hardware.Length ? "Sensores de hardware recebidos." : "Resposta de hardware incompleta.");
+        return ParseResponse(settings, received, DateTimeOffset.Now);
     }
 
-    private static HardwareReading Parse(SensorDefinition definition, Dictionary<string, Variable> received)
+    public static HardwareSnapshot ParseResponse(AppSettings settings, IReadOnlyDictionary<string, Variable> received,
+        DateTimeOffset timestamp)
+    {
+        var sensors = Definitions(settings).ToDictionary(definition => definition.Oid,
+            definition => Parse(definition, received));
+        return new HardwareSnapshot(true, false, timestamp, sensors,
+            sensors.Values.All(item => item.Value is not null) ? "Sensores de hardware recebidos." :
+                "Resposta de hardware parcial: um ou mais sensores indisponíveis.");
+    }
+
+    private static HardwareReading Parse(SensorDefinition definition, IReadOnlyDictionary<string, Variable> received)
     {
         if (!received.TryGetValue(definition.Oid, out var variable))
             return new(definition.Name, definition.Oid, "Ausente", "—", null, definition.Unit);
@@ -56,10 +67,10 @@ public sealed class SnmpHardwareCollector : IHardwareCollector
         new("Fan 3", SensorOids.Fan3, settings.FanDivisor, "RPM"),
         new("Fan 4", SensorOids.Fan4, settings.FanDivisor, "RPM"),
         new("Consumo", SensorOids.Power, settings.PowerDivisor, "W"),
-        new("PSU 1 tensão", SensorOids.Psu1Voltage, settings.VoltageDivisor, "V"),
-        new("PSU 2 tensão", SensorOids.Psu2Voltage, settings.VoltageDivisor, "V"),
-        new("PSU 1 corrente", SensorOids.Psu1Current, settings.CurrentDivisor, "A"),
-        new("PSU 2 corrente", SensorOids.Psu2Current, settings.CurrentDivisor, "A")
+        new("Fonte 1 tensão", SensorOids.Psu1Voltage, settings.VoltageDivisor, "V"),
+        new("Fonte 2 tensão", SensorOids.Psu2Voltage, settings.VoltageDivisor, "V"),
+        new("Fonte 1 corrente", SensorOids.Psu1Current, settings.CurrentDivisor, "A"),
+        new("Fonte 2 corrente", SensorOids.Psu2Current, settings.CurrentDivisor, "A")
     ];
 
     private sealed record SensorDefinition(string Name, string Oid, double Divisor, string Unit);
@@ -80,10 +91,10 @@ public sealed class SimulationHardwareCollector : IHardwareCollector
             Reading("Fan 3", SensorOids.Fan3, 7040, "RPM"),
             Reading("Fan 4", SensorOids.Fan4, 7003, "RPM"),
             Reading("Consumo", SensorOids.Power, 64.1, "W"),
-            Reading("PSU 1 tensão", SensorOids.Psu1Voltage, 12.1, "V"),
-            Reading("PSU 2 tensão", SensorOids.Psu2Voltage, 0, "V"),
-            Reading("PSU 1 corrente", SensorOids.Psu1Current, 5.3, "A"),
-            Reading("PSU 2 corrente", SensorOids.Psu2Current, 0, "A")
+            Reading("Fonte 1 tensão", SensorOids.Psu1Voltage, 12.1, "V"),
+            Reading("Fonte 2 tensão", SensorOids.Psu2Voltage, 0, "V"),
+            Reading("Fonte 1 corrente", SensorOids.Psu1Current, 5.3, "A"),
+            Reading("Fonte 2 corrente", SensorOids.Psu2Current, 0, "A")
         }.ToDictionary(item => item.Oid);
         return Task.FromResult(new HardwareSnapshot(online, true, DateTimeOffset.Now, readings,
             online ? "Sensores simulados." : "Sem dados simulados de hardware."));

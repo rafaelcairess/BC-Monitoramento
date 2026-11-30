@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using BCThermal;
 using BCThermal.Core.Models;
 using BCThermal.Services;
@@ -13,8 +14,9 @@ using BCThermal.ViewModels;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
+        if (args.Contains("--startup-check")) { CheckStartupRegistration(); return; }
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
@@ -113,12 +115,21 @@ internal static class Program
                 typeof(MainViewModel).GetMethod("RebuildChart", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(model, null);
             }
         }
-        var expander = (Expander)dashboard.FindName("DiagnosticsExpander")!;
-        expander.IsExpanded = true;
-        Wait(300);
-        Capture(window, Path.Combine(output, "expanded-diagnostics.png"));
-        if (!expander.IsExpanded) throw new Exception("Diagnóstico não expandiu.");
-        expander.IsExpanded = false;
+        if (dashboard.FindName("DiagnosticsExpander") is not null)
+            throw new Exception("O diagnóstico ainda está no dashboard.");
+        var settings = new SettingsWindow(actualModel.Settings, actualModel.Community, () => actualModel.Diagnostics) { Owner = window };
+        settings.Show();
+        Pump();
+        Capture(settings, Path.Combine(output, "settings-general.png"));
+        ((TabControl)settings.FindName("SettingsTabs")!).SelectedIndex = 1;
+        Pump();
+        var diagnosticText = ((TextBox)settings.FindName("DiagnosticReportBox")!).Text;
+        if (!diagnosticText.Contains("OID:") || !diagnosticText.Contains("Última tentativa:"))
+            throw new Exception("O relatório SNMP está incompleto.");
+        if (!string.IsNullOrWhiteSpace(actualModel.Community) && diagnosticText.Contains(actualModel.Community))
+            throw new Exception("Credencial incluída no relatório.");
+        Capture(settings, Path.Combine(output, "settings-diagnostics.png"));
+        settings.Close();
         window.WindowState = WindowState.Maximized;
         Pump();
         Wait(400);
@@ -185,6 +196,32 @@ internal static class Program
         app.Shutdown();
     }
 
+    private static void CheckStartupRegistration()
+    {
+        const string path = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string name = "BCMonitoramento";
+        using var existing = Registry.CurrentUser.OpenSubKey(path);
+        var original = existing?.GetValue(name);
+        var kind = original is null ? RegistryValueKind.String : existing!.GetValueKind(name);
+        try
+        {
+            WindowsStartupService.Apply(true);
+            if (!WindowsStartupService.IsEnabled()) throw new Exception("Inicialização não foi registrada.");
+            WindowsStartupService.Apply(false);
+            if (WindowsStartupService.IsEnabled()) throw new Exception("Inicialização não foi removida.");
+            Console.WriteLine("Registro de inicialização do usuário: ativação e remoção verificadas.");
+        }
+        finally
+        {
+            if (original is null) WindowsStartupService.Apply(false);
+            else
+            {
+                using var writable = Registry.CurrentUser.CreateSubKey(path, true)!;
+                writable.SetValue(name, original, kind);
+            }
+        }
+    }
+
     private static MainWindow CreateWindow(string modesPath, string oldPath)
     {
         var window = new MainWindow { ShowInTaskbar = false, ShowActivated = false };
@@ -240,7 +277,7 @@ internal sealed class PreviewModel(string state)
 {
     public string DeviceName => "CCR1072";
     public string ModeShort => "SIMULAÇÃO";
-    public string Connection => state == "offline" ? "OFFLINE" : "ONLINE";
+    public string Connection => state == "offline" ? "DESCONECTADO" : "CONECTADO";
     public Brush ConnectionBrush => new SolidColorBrush((Color)ColorConverter.ConvertFromString(state == "offline" ? "#A4A9AF" : "#83C99A"));
     public string BoardTemperature => state == "offline" ? "—" : state == "critical" ? "43 °C" : state == "warning" ? "40 °C" : state == "progressive" ? "38 °C" : state == "recovery" ? "37 °C" : "36 °C";
     public string CpuTemperature => state == "offline" ? "—" : "48 °C";

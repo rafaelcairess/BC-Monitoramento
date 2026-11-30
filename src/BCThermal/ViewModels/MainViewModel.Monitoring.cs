@@ -18,11 +18,16 @@ public sealed partial class MainViewModel
 {
     private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-BR");
     private readonly SnmpHardwareCollector _snmpHardware = new();
+    private readonly SnmpIdentificationCollector _snmpIdentification = new();
     private readonly SimulationHardwareCollector _simulationHardware = new();
     private readonly ThermalAnalysisService _analysis = new();
     private HistoryStore _realHistory = null!;
     private HistoryStore _simulationHistory = null!;
     private HardwareSnapshot? _hardware;
+    private DeviceIdentification? _identification;
+    private string? _identificationError;
+    private string? _hardwareError;
+    private DateTimeOffset _lastIdentificationAttempt = DateTimeOffset.MinValue;
     private ThermalAnalysisResult? _analysisResult;
     private IReadOnlyList<HistoryEntry> _recent = [];
     private IReadOnlyList<HistoryEntry> _chartRows = [];
@@ -51,6 +56,15 @@ public sealed partial class MainViewModel
     public int HistoryMinutes => _historyMinutes;
     public string AnalysisSummary => _analysisResult?.Summary ?? "Coletando histórico para análise.";
     public string AnalysisExplanation => _analysisResult?.Explanation ?? "Aguardando amostras válidas.";
+    public string AnalysisDelta5 => SignedUnit(_analysisResult?.Delta5Minutes, "°C");
+    public string AnalysisDelta10 => SignedUnit(_analysisResult?.Delta10Minutes, "°C");
+    public string AnalysisDelta15 => SignedUnit(_analysisResult?.Delta15Minutes, "°C");
+    public string AnalysisSlope => SignedUnit(_analysisResult?.SlopeCelsiusPerMinute, "°C/min");
+    public string AnalysisAverage => Temp(_analysisResult?.RecentAverage);
+    public string AnalysisToWarning => SignedUnit(_analysisResult?.DistanceToWarning, "°C");
+    public string AnalysisToCritical => SignedUnit(_analysisResult?.DistanceToCritical, "°C");
+    public string OperatingContextText => $"Atenção {WarningLimitText}  ·  Crítico {CriticalLimitText}  ·  coleta {PollIntervalText}";
+    public string AnalysisPersistent => _analysisResult is null ? "—" : _analysisResult.PersistentHeating ? "Sim" : "Não";
     public string AnalysisMetrics => _analysisResult is null ? "Sem dados." :
         $"Δ 5 min  {Signed(_analysisResult.Delta5Minutes)} °C     Δ 10 min  {Signed(_analysisResult.Delta10Minutes)} °C     Δ 15 min  {Signed(_analysisResult.Delta15Minutes)} °C\n" +
         $"Inclinação  {Signed(_analysisResult.SlopeCelsiusPerMinute)} °C/min     Média recente  {Temp(_analysisResult.RecentAverage)}\n" +
@@ -70,6 +84,29 @@ public sealed partial class MainViewModel
     public string Psu2Current => HardwareText(SensorOids.Psu2Current, "A", "0.#");
     public string HardwareStatus => _hardware?.IsOnline == true && _snapshot?.IsOnline == true
         ? "Leitura de hardware disponível" : "Leitura de hardware indisponível";
+    public string DeviceModel => Settings.SimulationEnabled ? "CCR1072-1G-8S+ (simulado)" :
+        _identification?.BoardName.Value ?? "Modelo não informado por SNMP";
+    public string RouterOsVersion => Settings.SimulationEnabled ? "Versão não simulada" :
+        _identification?.RouterOsVersion.Value ?? "Versão não informada por SNMP";
+    public string? CompatibilityWarning
+    {
+        get
+        {
+            if (Settings.SimulationEnabled) return null;
+            var warning = CompatibilityAssessment.Warning(_snapshot, _hardware, _identification);
+            if (_snapshot?.IsOnline == true && _lastHardwareAttempt != DateTimeOffset.MinValue &&
+                _hardware is null && _hardwareError is not null)
+                return warning is null ? "Sensores de hardware não confirmados; consulte o diagnóstico SNMP." :
+                    warning + " Sensores de hardware não confirmados.";
+            return warning;
+        }
+    }
+    private string IdentificationDiagnostics => _identification is null
+        ? $"Identificação: sem resposta válida. {_identificationError}"
+        : $"Identificação consultada: {_identification.Timestamp:dd/MM/yyyy HH:mm:ss}\n" +
+          string.Join("\n\n", new[] { _identification.Identity, _identification.BoardName, _identification.RouterOsVersion }
+              .Select(item => $"{item.Name}\nOID: {item.Oid}\nTipo: {item.DataType} · Bruto: {item.RawValue} · Interpretado: {item.Value ?? "—"}")) +
+          (_identificationError is null ? "" : $"\nÚltimo erro de identificação: {_identificationError}");
     private string HardwareDiagnostics => _hardware is null ? "Hardware: nenhuma resposta recebida." :
         $"Hardware: {_hardware.Detail}\n" + string.Join("\n\n", SensorOids.Hardware.Select(oid => _hardware.Get(oid))
             .OfType<HardwareReading>().Select(item => $"{item.Name}\nOID: {item.Oid}\nTipo: {item.DataType} · Bruto: {item.RawValue} · Interpretado: {HardwareText(item.Oid, item.Unit, "0.#")}"));
@@ -79,16 +116,19 @@ public sealed partial class MainViewModel
         var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BCThermal");
         _realHistory = new HistoryStore(Path.Combine(directory, "history.sqlite"), false);
         _simulationHistory = new HistoryStore(Path.Combine(directory, "history-simulation.sqlite"), true);
-        var labels = new SolidColorPaint(new SKColor(164, 169, 175));
+        var labels = new SolidColorPaint(new SKColor(188, 194, 200));
         var separators = new SolidColorPaint(new SKColor(56, 59, 64));
-        ChartXAxes = [new Axis { Labeler = value => _chartStart.AddMinutes(value).LocalDateTime.ToString(_historyMinutes >= 10080 ? "dd/MM" : _historyMinutes >= 1440 ? "dd/MM HH:mm" : "HH:mm"), TextSize = 10, LabelsPaint = labels, SeparatorsPaint = separators, MinLimit = 0, MaxLimit = 15 }];
-        ChartYAxes = [new Axis { Name = "°C", TextSize = 10, LabelsPaint = labels, NamePaint = labels, SeparatorsPaint = separators }];
+        ChartXAxes = [new Axis { Labeler = value => _chartStart.AddMinutes(value).LocalDateTime.ToString(_historyMinutes >= 10080 ? "dd/MM" : _historyMinutes >= 1440 ? "dd/MM HH:mm" : "HH:mm"), TextSize = 11, LabelsPaint = labels, SeparatorsPaint = separators, MinLimit = 0, MaxLimit = 15 }];
+        ChartYAxes = [new Axis { Name = "°C", TextSize = 11, LabelsPaint = labels, NamePaint = labels, SeparatorsPaint = separators }];
         SetChartWidth(_chartWidth);
     }
 
     private void ResetMonitoring()
     {
         _hardware = null;
+        _identification = null;
+        _identificationError = _hardwareError = null;
+        _lastIdentificationAttempt = DateTimeOffset.MinValue;
         _recent = [];
         _chartRows = [];
         _analysis.Reset();
@@ -102,25 +142,44 @@ public sealed partial class MainViewModel
     {
         var version = _settingsVersion;
         var now = DateTimeOffset.Now;
-        if (now - _lastHardwareAttempt >= TimeSpan.FromSeconds(settings.HardwarePollSeconds))
+        if (_snapshot?.IsOnline != true) _hardware = null;
+        if (_snapshot?.IsOnline == true && now - _lastHardwareAttempt >= TimeSpan.FromSeconds(settings.HardwarePollSeconds))
         {
             _lastHardwareAttempt = now;
             try
             {
                 var collector = settings.SimulationEnabled ? (IHardwareCollector)_simulationHardware : _snmpHardware;
                 var result = await collector.ReadAsync(settings, community, token);
-                if (version == _settingsVersion) _hardware = result;
+                if (version == _settingsVersion) { _hardware = result; _hardwareError = null; }
             }
-            catch (OperationCanceledException) when (!token.IsCancellationRequested) { _hardware = null; }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested) { _hardware = null; _hardwareError = "Tempo limite da consulta de hardware."; }
+            catch (TimeoutException) { _hardware = null; _hardwareError = "Tempo limite da consulta de hardware."; }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { LocalLog.Error("Falha na coleta de hardware", ex); _hardware = null; }
+            catch (Exception ex) { LocalLog.Error("Falha na coleta de hardware", ex); _hardware = null; _hardwareError = ex.GetType().Name; }
         }
+        if (version != _settingsVersion) return;
+        if (!settings.SimulationEnabled && _snapshot?.IsOnline == true &&
+            now - _lastIdentificationAttempt >= TimeSpan.FromMinutes(5))
+        {
+            _lastIdentificationAttempt = now;
+            try
+            {
+                var identified = await _snmpIdentification.ReadAsync(settings, community, token);
+                if (version == _settingsVersion) { _identification = identified; _identificationError = null; }
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested) { _identificationError = "Tempo limite da identificação."; }
+            catch (TimeoutException) { _identificationError = "Tempo limite da identificação."; }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) { LocalLog.Error("Falha na identificação SNMP", ex); _identificationError = ex.GetType().Name; }
+        }
+        if (_snapshot?.IsOnline != true) _lastIdentificationAttempt = DateTimeOffset.MinValue;
         if (version != _settingsVersion) return;
         now = DateTimeOffset.Now;
         if (now - _lastHistoryWrite >= TimeSpan.FromSeconds(settings.HistoryWriteSeconds))
         {
             _lastHistoryWrite = now;
-            var row = new HistoryEntry(now, _snapshot?.Board1.Celsius, _snapshot?.Board2.Celsius, _snapshot?.Cpu.Celsius,
+            var row = new HistoryEntry(now, ValidTemperature(_snapshot?.Board1.Celsius),
+                ValidTemperature(_snapshot?.Board2.Celsius), ValidTemperature(_snapshot?.Cpu.Celsius),
                 HardwareValue(SensorOids.Fan1), HardwareValue(SensorOids.Fan2), HardwareValue(SensorOids.Fan3),
                 HardwareValue(SensorOids.Fan4), HardwareValue(SensorOids.Power),
                 ThermalRules.Evaluate(_snapshot, settings), settings.SimulationEnabled);
@@ -251,13 +310,17 @@ public sealed partial class MainViewModel
     private string HardwareText(string oid, string unit, string format) => HardwareValue(oid) is double value ? $"{value.ToString(format, Pt)} {unit}" : "—";
     private static string Temp(double? value) => value is null ? "—" : value.Value.ToString("0.#", Pt) + " °C";
     private static string Signed(double? value) => value?.ToString("+0.#;-0.#;0", Pt) ?? "—";
+    private static string SignedUnit(double? value, string unit) => value is null ? "—" : $"{Signed(value)} {unit}";
     private void Notify(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private void RefreshMonitoring()
     {
         foreach (var name in new[] { nameof(AnalysisSummary), nameof(AnalysisExplanation), nameof(AnalysisMetrics),
+            nameof(AnalysisDelta5), nameof(AnalysisDelta10), nameof(AnalysisDelta15), nameof(AnalysisSlope),
+            nameof(AnalysisAverage), nameof(AnalysisToWarning), nameof(AnalysisToCritical), nameof(AnalysisPersistent),
             nameof(Fan1Rpm), nameof(Fan2Rpm), nameof(Fan3Rpm), nameof(Fan4Rpm),
             nameof(Fan1Value), nameof(Fan2Value), nameof(Fan3Value), nameof(Fan4Value),
             nameof(Power), nameof(Psu1Voltage), nameof(Psu2Voltage), nameof(Psu1Current), nameof(Psu2Current),
-            nameof(HardwareStatus) }) Notify(name);
+            nameof(HardwareStatus), nameof(DeviceModel), nameof(RouterOsVersion), nameof(CompatibilityWarning),
+            nameof(OperatingContextText) }) Notify(name);
     }
 }

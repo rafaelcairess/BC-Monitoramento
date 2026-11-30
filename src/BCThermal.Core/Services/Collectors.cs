@@ -28,19 +28,30 @@ public sealed class SnmpCollector : IThermalCollector
         using var registration = timeout.Token.Register(() => socket.Dispose());
         var request = new GetRequestMessage(Messenger.RequestCounter.NextId, VersionCode.V2,
             new OctetString(community), variables);
-        var message = await request.GetResponseAsync(endpoint, socket).WaitAsync(timeout.Token).ConfigureAwait(false);
+        ISnmpMessage message;
+        try { message = await request.GetResponseAsync(endpoint, socket).WaitAsync(timeout.Token).ConfigureAwait(false); }
+        catch (Exception ex) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested &&
+                                   ex is OperationCanceledException or ObjectDisposedException or SocketException)
+        { throw new System.TimeoutException("Tempo limite da consulta SNMP.", ex); }
         if (message.Pdu().ErrorStatus.ToInt32() != 0)
             throw new InvalidOperationException("A resposta SNMP indicou erro.");
         var response = message.Variables();
         var byOid = response.ToDictionary(item => item.Id.ToString(), item => item);
-        return new ThermalSnapshot(true, false, DateTimeOffset.Now,
-            Parse("CPU", SensorOids.Cpu, settings.CpuDivisor, byOid),
-            Parse("Placa 1", SensorOids.Board1, settings.Board1Divisor, byOid),
-            Parse("Placa 2", SensorOids.Board2, settings.Board2Divisor, byOid),
-            response.Count == 3 ? "Resposta SNMP recebida." : "Resposta SNMP incompleta.");
+        return ParseResponse(settings, byOid, DateTimeOffset.Now);
     }
 
-    private static SensorReading Parse(string name, string oid, double divisor, Dictionary<string, Variable> values)
+    public static ThermalSnapshot ParseResponse(AppSettings settings, IReadOnlyDictionary<string, Variable> byOid,
+        DateTimeOffset timestamp)
+    {
+        var cpu = Parse("CPU", SensorOids.Cpu, settings.CpuDivisor, byOid);
+        var board1 = Parse("Placa 1", SensorOids.Board1, settings.Board1Divisor, byOid);
+        var board2 = Parse("Placa 2", SensorOids.Board2, settings.Board2Divisor, byOid);
+        return new ThermalSnapshot(true, false, timestamp, cpu, board1, board2,
+            new[] { cpu, board1, board2 }.All(item => item.Celsius is not null)
+                ? "Resposta SNMP recebida." : "Resposta SNMP parcial: um ou mais sensores indisponíveis.");
+    }
+
+    private static SensorReading Parse(string name, string oid, double divisor, IReadOnlyDictionary<string, Variable> values)
     {
         if (!values.TryGetValue(oid, out var variable)) return new(name, oid, "Ausente", "—", null);
         var data = variable.Data;
