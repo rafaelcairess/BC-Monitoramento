@@ -19,22 +19,23 @@ Interface de operação para NOC: densa o suficiente para permanecer ao lado de 
 
 Usar Segoe UI. Cor semântica comunica estado em texto e marcas pequenas; não colore fundos grandes. Temperatura da Placa 1 usa o maior peso tipográfico. Cantos, quando necessários, usam raio de 4 a 6 unidades. Espaçamento preferido: 4, 8, 12 e 16 unidades. Recursos comuns ficam em `src/BCThermal/Resources/Theme.xaml`.
 
-## Conteúdo e adaptação
+## Arquitetura dos dois modos
 
-- A tela recolhida mostra equipamento, conexão, Placa 1, CPU, Placa 2, análise curta, atualização, simulação e acesso aos detalhes. O nome do produto aparece apenas na barra de título nativa.
-- O sparkline de 15 minutos aparece quando há histórico suficiente e altura disponível. A ausência de amostras não produz uma linha artificial.
-- Em largura abaixo de 300 unidades, usar disposição compacta. Em largura a partir de 500 e altura baixa, usar disposição horizontal. As demais combinações usam disposição padrão. Os limiares são da **área da janela**, em WPF, não os valores de breakpoint de WinUI.
-- `Ver mais` amplia a própria janela dentro da área útil do monitor. A expansão organiza histórico, ventilação, energia, análise e diagnóstico recolhível. A área adicional tem rolagem escura própria, visível somente quando necessária.
-- A barra de título nativa é preservada. O DWM recebe apenas a preferência de legenda escura quando suportada.
-- Posição e dimensões são salvas em `%LOCALAPPDATA%\BCThermal\window.json` e restauradas dentro da área útil de um monitor.
+- `CompactMonitorView` e `ExpandedDashboardView` são controles distintos na mesma janela. Ambos herdam o mesmo `MainViewModel`; a troca não cria outra janela nem reinicia coleta SNMP, SQLite ou análise.
+- A janela abre no modo compacto em **300 × 240 DIPs**, com mínimo **240 × 200**. Há uma composição horizontal para janelas largas e baixas. Temperatura, estado, comunicação, CPU, Placa 2, última leitura, simulação e controles permanecem visíveis no mínimo. Resumo e sparkline aparecem quando a altura comporta esses elementos. Não há rolagem no modo compacto.
+- O painel expandido abre em **960 × 720 DIPs**, com mínimo **640 × 480**. O cabeçalho e as três temperaturas ficam no topo; gráfico e análise ocupam colunas de proporção aproximada 2:1. Ventilação e energia ficam abaixo, e o diagnóstico recolhível termina o conteúdo. `Ver menos` permanece fora da área rolável.
+- Entre 640 e 799 DIPs, o gráfico passa a ocupar a largura disponível; análise e energia ficam lado a lado, seguidas pelas quatro ventoinhas. A rolagem vertical aparece apenas quando o conteúdo não cabe na área restante.
+- Áreas de conteúdo usam linhas `Auto`; a região de investigação usa o espaço restante. O gráfico cresce com a altura do painel dentro de limites próprios. Não se usa `Viewbox` para adaptar a interface inteira.
+- O nome **BC Monitoramento** aparece apenas na barra de título nativa. O DWM recebe a preferência de legenda escura quando suportada.
 
-## Limite mínimo
+## Posição e redimensionamento
 
-A janela usa mínimo funcional de **240 × 190** unidades. O caso de referência 240 × 200 é suportado; 560 × 160 fica abaixo do mínimo vertical e será apresentado com 190 unidades de altura. Em monitores cuja área útil não comporta a expansão completa, os detalhes usam rolagem e a base reduz espaço antes de sair da tela. A operação principal deve permanecer visível.
+`DualModePlacementStore` guarda posição, dimensões e estado maximizado de cada modo separadamente em `%LOCALAPPDATA%\BCThermal\window-modes.json`. O arquivo anterior `window.json` é lido uma vez como referência para o primeiro uso do modo compacto. Ao expandir, a geometria compacta é salva; ao recolher, ela é restaurada exatamente quando ainda cabe no monitor. Posições antigas ou fora da tela são ajustadas à área útil. Mudanças de resolução e DPI acionam novo enquadramento ao terminar o movimento ou redimensionamento da janela.
 
 ## Histórico e desempenho
 
 - O gráfico usa LiveCharts2, mostra Placa 1 por padrão, permite CPU e Placa 2 e desenha os limites de atenção e crítico. Intervalos: 15 minutos, 1 hora, 6 horas, 24 horas e 7 dias.
+- A densidade de rótulos do eixo horizontal acompanha a largura; horários curtos usam `HH:mm`, 24 horas incluem data e horário, e 7 dias mostram a data. Sem sequência suficiente, o gráfico apresenta uma mensagem em vez de uma linha constante artificial.
 - Séries são divididas onde há amostras ausentes ou pausas longas. A redução de pontos preserva extremos para manter a leitura em períodos longos.
 - Quatro ventoinhas usam vetores WPF com rotação discreta limitada pelo RPM. A rotação para em zero, na ausência de leitura, ao recolher os detalhes ou ao minimizar a janela.
 - O histórico SQLite fica em `%LOCALAPPDATA%\BCThermal`, com arquivo separado para simulação. A interface de coleta e persistência é assíncrona.

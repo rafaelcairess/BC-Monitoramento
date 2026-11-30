@@ -1,0 +1,12 @@
+<UserControl x:Class="BCThermal.ThermalAnalysisControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Text="ANÁLISE TÉRMICA" Style="{StaticResource SectionHeading}"/>
+        <TextBlock Text="{Binding AnalysisSummary}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
+        <TextBlock Text="{Binding AnalysisExplanation}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,11"/>
+        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,0,0,11"/>
+        <TextBlock Text="{Binding AnalysisMetrics}" FontFamily="Consolas" FontSize="10" TextWrapping="Wrap"
+                   Foreground="{StaticResource SecondaryTextBrush}"/>
+    </StackPanel>
+</UserControl>

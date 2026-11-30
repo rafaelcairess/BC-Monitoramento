@@ -31,6 +31,8 @@ public sealed partial class MainViewModel
     private DateTimeOffset _lastPurge = DateTimeOffset.MinValue;
     private bool _historyVisible;
     private int _historyMinutes = 15;
+    private double _chartWidth = 600;
+    private bool _hasChartData;
     private DateTimeOffset _chartStart = DateTimeOffset.Now.AddMinutes(-15);
     private bool _showCpu;
     private bool _showBoard2;
@@ -40,6 +42,8 @@ public sealed partial class MainViewModel
     public Axis[] ChartXAxes { get; private set; } = [];
     public Axis[] ChartYAxes { get; private set; } = [];
     public string HistoryStatsText { get; private set; } = "Aguardando histórico.";
+    public bool HasChartData => _hasChartData;
+    public string HistoryDataMessage { get; private set; } = "Aguardando leituras da Placa 1 neste período.";
     public PointCollection SparklinePoints { get; private set; } = [];
     public bool HasSparkline => SparklinePoints.Count >= 2;
     public bool ShowCpu { get => _showCpu; set { _showCpu = value; RebuildChart(); Notify(nameof(ShowCpu)); } }
@@ -77,8 +81,9 @@ public sealed partial class MainViewModel
         _simulationHistory = new HistoryStore(Path.Combine(directory, "history-simulation.sqlite"), true);
         var labels = new SolidColorPaint(new SKColor(164, 169, 175));
         var separators = new SolidColorPaint(new SKColor(56, 59, 64));
-        ChartXAxes = [new Axis { Labeler = value => _chartStart.AddMinutes(value).LocalDateTime.ToString(_historyMinutes >= 1440 ? "dd/MM HH:mm" : "HH:mm"), TextSize = 10, LabelsPaint = labels, SeparatorsPaint = separators, MinLimit = 0, MaxLimit = 15 }];
+        ChartXAxes = [new Axis { Labeler = value => _chartStart.AddMinutes(value).LocalDateTime.ToString(_historyMinutes >= 10080 ? "dd/MM" : _historyMinutes >= 1440 ? "dd/MM HH:mm" : "HH:mm"), TextSize = 10, LabelsPaint = labels, SeparatorsPaint = separators, MinLimit = 0, MaxLimit = 15 }];
         ChartYAxes = [new Axis { Name = "°C", TextSize = 10, LabelsPaint = labels, NamePaint = labels, SeparatorsPaint = separators }];
+        SetChartWidth(_chartWidth);
     }
 
     private void ResetMonitoring()
@@ -144,7 +149,22 @@ public sealed partial class MainViewModel
         if (minutes is not (15 or 60 or 360 or 1440 or 10080)) return;
         _historyMinutes = minutes;
         Notify(nameof(HistoryMinutes));
+        SetChartWidth(_chartWidth);
         await LoadChartAsync(_stop.Token);
+    }
+
+    public void SetChartWidth(double width)
+    {
+        if (!double.IsFinite(width) || width <= 0 || ChartXAxes.Length == 0) return;
+        _chartWidth = width;
+        var labelWidth = _historyMinutes >= 1440 && _historyMinutes < 10080 ? 94 : 64;
+        var slots = Math.Clamp((int)(width / labelWidth), 2, 8);
+        var minimum = _historyMinutes / (double)(slots - 1);
+        var steps = new[] { 1d, 2, 3, 5, 10, 15, 20, 30, 60, 90, 120, 180, 240, 360, 720, 1440, 2880, 5040, 10080 };
+        var step = steps.First(value => value >= minimum);
+        if (Math.Abs(ChartXAxes[0].MinStep - step) < 0.001) return;
+        ChartXAxes[0].MinStep = step;
+        Notify(nameof(ChartXAxes));
     }
 
     private async Task LoadChartAsync(CancellationToken token)
@@ -169,17 +189,27 @@ public sealed partial class MainViewModel
     private void RebuildChart()
     {
         var series = new List<ISeries>();
+        var boardSegments = HistorySeriesBuilder.Segments(_chartRows, row => row.Board1,
+            TimeSpan.FromSeconds(Settings.HistoryWriteSeconds));
+        _hasChartData = boardSegments.Any(segment => segment.Count >= 2);
+        HistoryDataMessage = _chartRows.Count == 0 ? "Aguardando leituras da Placa 1 neste período." :
+            _hasChartData ? "" : "Histórico insuficiente ou interrompido para traçar uma tendência.";
         AddSeries(series, "Placa 1", row => row.Board1, new SKColor(131, 201, 154));
         if (_showCpu) AddSeries(series, "CPU", row => row.Cpu, new SKColor(130, 168, 213));
         if (_showBoard2) AddSeries(series, "Placa 2", row => row.Board2, new SKColor(196, 169, 215));
-        series.Add(LimitSeries("Atenção", Settings.WarningCelsius, _historyMinutes, new SKColor(225, 186, 102)));
-        series.Add(LimitSeries("Crítico", Settings.CriticalCelsius, _historyMinutes, new SKColor(239, 119, 119)));
+        if (_hasChartData)
+        {
+            series.Add(LimitSeries("Atenção", Settings.WarningCelsius, _historyMinutes, new SKColor(225, 186, 102)));
+            series.Add(LimitSeries("Crítico", Settings.CriticalCelsius, _historyMinutes, new SKColor(239, 119, 119)));
+        }
         ChartSeries = [.. series];
         var stats = HistorySeriesBuilder.Statistics(_chartRows, row => row.Board1);
         HistoryStatsText = stats is null ? "Sem leituras da Placa 1 no período." :
             $"Placa 1  mín {Temp(stats.Minimum)}   média {Temp(stats.Average)}   máx {Temp(stats.Maximum)}";
         Notify(nameof(ChartSeries));
         Notify(nameof(HistoryStatsText));
+        Notify(nameof(HasChartData));
+        Notify(nameof(HistoryDataMessage));
     }
 
     private void AddSeries(List<ISeries> series, string name, Func<HistoryEntry, double?> selector, SKColor color)

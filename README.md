@@ -24,7 +24,7 @@ Em Configurações, informe o IP do equipamento, a porta UDP, a comunidade de le
 
 Nenhum valor de comunidade é incluído no código. As preferências ficam em `%LOCALAPPDATA%\BCThermal\settings.json`; a comunidade é cifrada com DPAPI no arquivo `community.dat` para a conta Windows atual. O log local limitado fica em `errors.log` e registra somente contexto fixo e o tipo da exceção.
 
-A posição e o tamanho da janela ficam em `%LOCALAPPDATA%\BCThermal\window.json`. Veja as diretrizes em [DESIGN.md](DESIGN.md).
+Posição e tamanho de cada modo ficam em `%LOCALAPPDATA%\BCThermal\window-modes.json`. A janela inicia compacta em 300 × 240 DIPs; **Ver mais** abre o painel horizontal, e **Ver menos** restaura o tamanho e a posição compactos. Veja as diretrizes em [DESIGN.md](DESIGN.md).
 
 ## Compilar, testar e publicar
 
@@ -33,6 +33,8 @@ dotnet build BCThermal.slnx -c Release
 dotnet test BCThermal.slnx -c Release
 dotnet publish src/BCThermal/BCThermal.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=false -o publish/win-x64
 ```
+
+Para repetir a validação visual dos dois modos e gerar capturas locais: `dotnet run --project tools/LayoutQa/LayoutQa.csproj -c Release`. Os resultados e as limitações do teste estão em [docs/visual](docs/visual/README.md).
 
 Execute `publish\win-x64\BCThermal.exe` na máquina alvo. O SDK não é necessário nela. A distribuição pode conter arquivos auxiliares gerados pelo `dotnet publish`; mantenha todo o conteúdo da pasta. O aplicativo não instala serviços nem altera o MikroTik.
 

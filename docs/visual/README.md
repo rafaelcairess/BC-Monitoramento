@@ -1,18 +1,19 @@
-# Revisão visual do BC Monitoramento
+# Revisão visual dos dois modos
 
-Estas capturas mostram a área cliente real renderizada pelo WPF com dados de prévia, sem credenciais ou acesso SNMP. A barra de título nativa não aparece nas imagens.
+As capturas mostram a área cliente renderizada pelo WPF. A barra de título nativa fica fora da imagem. Os estados compactos usam dados de prévia marcados como simulação; o painel expandido usa o `MainViewModel` em simulação. Nenhuma captura consulta o MikroTik.
 
-- Compacto 240 × 200: [normal](compacto-normal.png), [atenção](compacto-atencao.png), [crítico](compacto-critico.png), [offline](compacto-offline.png).
-- Padrão 320 × 300: [prévia](padrao.png).
-- Análise no layout padrão: [aquecimento progressivo](aquecimento-progressivo.png) e [recuperação térmica](recuperacao-termica.png).
-- Horizontal: [560 × 190](horizontal-560x190.png). O pedido de 560 × 160 foi limitado à altura mínima funcional de 190.
-- Expansão com dados simulados de hardware: [prévia](expandido-simulacao.png).
-- Histórico com amostras sintéticas distribuídas por 15 minutos, limites e sparkline: [prévia](historico-com-dados.png).
-- Expansão e diagnóstico recolhível: [prévia](diagnostico-expandido.png).
-- Configurações: [prévia](configuracoes.png).
+## Monitor compacto
 
-Foram renderizadas também as combinações 280 × 240, 400 × 400 e 800 × 600 nos seis estados; o redimensionamento percorreu 57 larguras sem exceção. A expansão perto da borda inferior permaneceu dentro da área útil, o recolhimento restaurou 320 × 300 e uma posição salva fora da tela foi recuperada para a área visível. As capturas expandidas usam apenas dados simulados ou sintéticos, sem acesso ao MikroTik.
+- Mínimo **240 × 200**: [normal](compacto-normal.png), [atenção](compacto-atencao.png), [crítico](compacto-critico.png), [offline](compacto-offline.png).
+- Inicial **300 × 240**: [normal](padrao.png), [aquecimento progressivo](aquecimento-progressivo.png), [recuperação térmica](recuperacao-termica.png).
+- [Altura ampliada 300 × 360](compacto-300x360.png), [sparkline com amostras sintéticas](compacto-sparkline.png), [400 × 250](compacto-400x250.png) e [horizontal 560 × 200](horizontal-560x200.png).
 
-Em uma execução limpa de validação, a seção expandida consumiu cerca de 0,11 s de CPU em 3 s de relógio; minimizada, cerca de 0,03 s em 3 s. Os valores dependem da máquina e da sessão gráfica. A rotação é limitada a quatro atualizações por segundo e para ao recolher ou minimizar.
+## Painel expandido
 
-O monitor de validação estava em **100% de DPI**. 125% e 150%, o visual da barra de título no Windows Server 2022 e o comportamento por RealVNC precisam ser conferidos no ambiente alvo.
+- [Mínimo 640 × 480](expandido-640x480.png), [inicial 960 × 720](expandido-simulacao.png), [1200 × 800](expandido-1200x800.png) e [maximizado](expandido-maximizado.png).
+- [Sete dias em 640 × 480](historico-7dias.png), [séries opcionais de CPU e Placa 2](historico-series-opcionais.png), [ausência de histórico](historico-sem-dados.png) e [diagnóstico aberto](diagnostico-expandido.png).
+- [Configurações](configuracoes.png).
+
+Execute `dotnet run --project tools/LayoutQa/LayoutQa.csproj -c Release` para repetir as capturas. O roteiro percorre 29 larguras expandidas, alterna os modos repetidamente, verifica a restauração compacta após maximizar, testa os cantos do monitor e a recuperação de posição fora da tela, reinicia a janela para conferir a persistência independente e simula o enquadramento após reduzir a área útil para 1366 × 768.
+
+O monitor usado estava em **100% de DPI**. O roteiro também rasteriza o modo compacto em 125% e 150% e o expandido em 125% e 150%; isso verifica legibilidade das capturas, mas não substitui uma sessão Windows com essas escalas. A troca real de resolução e a exibição via RealVNC ainda dependem do ambiente de implantação.

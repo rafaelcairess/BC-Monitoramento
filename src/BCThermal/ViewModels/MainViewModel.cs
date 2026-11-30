@@ -47,6 +47,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     public string Mode => Settings.SimulationEnabled ? "DADOS SIMULADOS" : "SNMPv2c";
     public string ModeShort => Settings.SimulationEnabled ? "SIMULAÇÃO" : "SNMP";
     public string Connection => _snapshot?.IsOnline == true ? "ONLINE" : "OFFLINE";
+    public Brush ConnectionBrush => _snapshot?.IsOnline == true ? StableAccent : UnavailableAccent;
     public string BoardTemperature => Format(_snapshot?.Board1.Celsius);
     public string CpuTemperature => Format(_snapshot?.Cpu.Celsius);
     public string Board2Temperature => Format(_snapshot?.Board2.Celsius);
@@ -186,7 +187,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
     private void Refresh()
     {
-        foreach (var name in new[] { nameof(DeviceName), nameof(Mode), nameof(ModeShort), nameof(Connection), nameof(BoardTemperature),
+        foreach (var name in new[] { nameof(DeviceName), nameof(Mode), nameof(ModeShort), nameof(Connection), nameof(ConnectionBrush), nameof(BoardTemperature),
                      nameof(CpuTemperature), nameof(Board2Temperature), nameof(StatusText), nameof(StatusLabel),
                      nameof(StatusBrush), nameof(LastUpdate), nameof(ElapsedSinceSuccess),
                      nameof(PollIntervalText), nameof(WarningLimitText), nameof(CriticalLimitText),

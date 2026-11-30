@@ -11,6 +11,7 @@ publish/
 settings.json
 community.dat
 window.json
+window-modes.json
 *.pfx
 *.snmp
 *.sqlite
