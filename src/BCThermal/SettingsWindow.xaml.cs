@@ -1,0 +1,109 @@
+using System.Globalization;
+using System.Windows;
+using BCThermal.Core.Models;
+using BCThermal.Core.Services;
+using BCThermal.Services;
+
+namespace BCThermal;
+
+public partial class SettingsWindow : Window
+{
+    private sealed record SimulationChoice(string Name, SimulationScenario Value);
+    private static readonly SimulationChoice[] Choices =
+    [
+        new("Estável", SimulationScenario.Stable), new("Elevada", SimulationScenario.Warning),
+        new("Crítica", SimulationScenario.Critical), new("Sem comunicação", SimulationScenario.Offline),
+        new("Recuperação", SimulationScenario.Recovery), new("Oscilação gradual", SimulationScenario.Gradual)
+    ];
+    public AppSettings? Result { get; private set; }
+    public string Community => CommunityBox.Password;
+
+    public SettingsWindow(AppSettings current, string community)
+    {
+        InitializeComponent();
+        AddressBox.Text = current.DeviceAddress;
+        PortBox.Text = current.SnmpPort.ToString();
+        CommunityBox.Password = community;
+        PollBox.Text = current.PollSeconds.ToString();
+        TimeoutBox.Text = current.TimeoutMilliseconds.ToString();
+        WarningBox.Text = current.WarningCelsius.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        CriticalBox.Text = current.CriticalCelsius.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        CpuDivisorBox.Text = current.CpuDivisor.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        Board1DivisorBox.Text = current.Board1Divisor.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        Board2DivisorBox.Text = current.Board2Divisor.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        SimulationCheck.IsChecked = current.SimulationEnabled;
+        ScenarioBox.ItemsSource = Choices;
+        ScenarioBox.SelectedItem = Choices.First(choice => choice.Value == current.Scenario);
+        TopmostCheck.IsChecked = current.AlwaysOnTop;
+    }
+
+    private AppSettings? ReadForm()
+    {
+        var culture = CultureInfo.GetCultureInfo("pt-BR");
+        if (!int.TryParse(PortBox.Text, out var port) || !int.TryParse(PollBox.Text, out var poll) ||
+            !int.TryParse(TimeoutBox.Text, out var timeout) ||
+            !double.TryParse(WarningBox.Text, NumberStyles.Float, culture, out var warning) ||
+            !double.TryParse(CriticalBox.Text, NumberStyles.Float, culture, out var critical) ||
+            !double.TryParse(CpuDivisorBox.Text, NumberStyles.Float, culture, out var cpuScale) ||
+            !double.TryParse(Board1DivisorBox.Text, NumberStyles.Float, culture, out var board1Scale) ||
+            !double.TryParse(Board2DivisorBox.Text, NumberStyles.Float, culture, out var board2Scale))
+        {
+            Feedback.Text = "Verifique os campos numéricos.";
+            return null;
+        }
+        var settings = new AppSettings
+        {
+            DeviceAddress = AddressBox.Text.Trim(), SnmpPort = port, PollSeconds = poll, TimeoutMilliseconds = timeout,
+            WarningCelsius = warning, CriticalCelsius = critical, CpuDivisor = cpuScale,
+            Board1Divisor = board1Scale, Board2Divisor = board2Scale,
+            SimulationEnabled = SimulationCheck.IsChecked == true,
+            Scenario = (ScenarioBox.SelectedItem as SimulationChoice)?.Value ?? SimulationScenario.Stable,
+            AlwaysOnTop = TopmostCheck.IsChecked == true
+        };
+        var errors = ThermalRules.Validate(settings);
+        if (!settings.SimulationEnabled && string.IsNullOrWhiteSpace(Community))
+            errors = [.. errors, "Informe a comunidade SNMP para o modo real."];
+        if (errors.Count > 0)
+        {
+            Feedback.Text = string.Join("\n", errors);
+            return null;
+        }
+        Feedback.Text = "";
+        return settings;
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        Result = ReadForm();
+        if (Result is not null) DialogResult = true;
+    }
+
+    private async void Test_Click(object sender, RoutedEventArgs e)
+    {
+        var settings = ReadForm();
+        if (settings is null) return;
+        if (string.IsNullOrWhiteSpace(Community))
+        {
+            Feedback.Text = "Informe a comunidade SNMP para testar a conexão.";
+            return;
+        }
+        Feedback.Text = "Consultando SNMP...";
+        TestButton.IsEnabled = false;
+        try
+        {
+            // Explicit test always uses the real collector, even while simulation is enabled.
+            var snapshot = await new SnmpCollector().ReadAsync(settings, Community, CancellationToken.None);
+            Feedback.Text = snapshot.Board1.Celsius is null
+                ? "SNMP respondeu, mas a Placa 1 não apresentou valor válido. Confira o diagnóstico e a escala."
+                : $"SNMP respondeu. Placa 1: bruto {snapshot.Board1.RawValue}, tipo {snapshot.Board1.DataType}, interpretado {snapshot.Board1.Celsius:0.#} °C.";
+        }
+        catch (Exception ex)
+        {
+            LocalLog.Error("Falha no teste SNMP", ex);
+            Feedback.Text = $"Teste sem resposta válida ({ex.GetType().Name}). Verifique IP, porta, comunidade, rede e timeout.";
+        }
+        finally { TestButton.IsEnabled = true; }
+    }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+}

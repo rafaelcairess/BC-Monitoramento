@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BCThermal.Core/BCThermal.Core.csproj" />
+    <Project Path="src/BCThermal/BCThermal.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BCThermal.Tests/BCThermal.Tests.csproj" />
+  </Folder>
+</Solution>
