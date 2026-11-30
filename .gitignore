@@ -10,5 +10,6 @@ publish/
 *.old
 settings.json
 community.dat
+window.json
 *.pfx
 *.snmp

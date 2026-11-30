@@ -1,4 +1,4 @@
-# BC Thermal
+# BC Monitoramento
 
 Monitor compacto de temperatura para NOC, feito em C#/.NET 10 e WPF. A Placa 1 é o indicador principal. A versão inicial consulta apenas três temperaturas por SNMPv2c de leitura e oferece simulação para uso fora da rede do provedor.
 
@@ -14,13 +14,15 @@ dotnet restore BCThermal.slnx
 dotnet run --project src/BCThermal/BCThermal.csproj
 ```
 
-O aplicativo inicia em **simulação**, com IP de documentação `192.0.2.1`. Em Configurações, escolha estável, elevada, crítica, sem comunicação, recuperação ou oscilação gradual. A etiqueta **DADOS SIMULADOS** permanece visível.
+O aplicativo inicia em **simulação**, com IP de documentação `192.0.2.1`. Em Configurações, escolha estável, elevada, crítica, sem comunicação, recuperação ou oscilação gradual. A indicação **SIMULAÇÃO** permanece visível em todos os layouts. Use **Ver mais** para expandir a janela e abra **Diagnóstico SNMP** apenas quando precisar dos valores brutos e OIDs.
 
 ## SNMP real
 
 Em Configurações, informe o IP do equipamento, a porta UDP, a comunidade de leitura e desative a simulação. Use **Testar conexão** para uma consulta explícita dos três OIDs. O botão mostra o valor bruto e o tipo da Placa 1. Compare com `/system health gauges print` no equipamento e ajuste os divisores por sensor se necessário. Consulte [validação no servidor](docs/validacao-servidor.md).
 
 Nenhum valor de comunidade é incluído no código. As preferências ficam em `%LOCALAPPDATA%\BCThermal\settings.json`; a comunidade é cifrada com DPAPI no arquivo `community.dat` para a conta Windows atual. O log local limitado fica em `errors.log` e registra somente contexto fixo e o tipo da exceção.
+
+A posição e o tamanho da janela ficam em `%LOCALAPPDATA%\BCThermal\window.json`. Veja as diretrizes em [DESIGN.md](DESIGN.md).
 
 ## Compilar, testar e publicar
 

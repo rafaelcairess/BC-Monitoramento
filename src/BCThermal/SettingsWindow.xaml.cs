@@ -21,6 +21,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(AppSettings current, string community)
     {
         InitializeComponent();
+        SourceInitialized += (_, _) => WindowPlacementStore.ApplyDarkCaption(this);
         AddressBox.Text = current.DeviceAddress;
         PortBox.Text = current.SnmpPort.ToString();
         CommunityBox.Password = community;

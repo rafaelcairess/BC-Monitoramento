@@ -10,14 +10,10 @@ namespace BCThermal.ViewModels;
 
 public sealed class MainViewModel : INotifyPropertyChanged
 {
-    private static readonly Brush StableAccent = FrozenBrush(65, 220, 151);
-    private static readonly Brush WarningAccent = FrozenBrush(255, 199, 87);
-    private static readonly Brush CriticalAccent = FrozenBrush(255, 101, 113);
-    private static readonly Brush UnavailableAccent = FrozenBrush(145, 159, 179);
-    private static readonly Brush StableSurface = FrozenBrush(16, 49, 44);
-    private static readonly Brush WarningSurface = FrozenBrush(52, 42, 25);
-    private static readonly Brush CriticalSurface = FrozenBrush(57, 30, 39);
-    private static readonly Brush UnavailableSurface = FrozenBrush(29, 39, 53);
+    private static readonly Brush StableAccent = FrozenBrush(131, 201, 154);
+    private static readonly Brush WarningAccent = FrozenBrush(225, 186, 102);
+    private static readonly Brush CriticalAccent = FrozenBrush(239, 119, 119);
+    private static readonly Brush UnavailableAccent = FrozenBrush(164, 169, 175);
     private readonly SettingsStore _store;
     private readonly SnmpCollector _snmp = new();
     private readonly SimulationCollector _simulation = new();
@@ -46,8 +42,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _elapsedTimer.Tick += (_, _) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ElapsedSinceSuccess)));
     }
 
-    public string DeviceName => Settings.SimulationEnabled ? "CCR1072 · SIMULAÇÃO" : $"CCR1072 · {Settings.DeviceAddress}";
-    public string Mode => Settings.SimulationEnabled ? "DADOS SIMULADOS" : "SNMPv2c · LEITURA";
+    public string DeviceName => Settings.SimulationEnabled ? "CCR1072" : $"CCR1072 · {Settings.DeviceAddress}";
+    public string Mode => Settings.SimulationEnabled ? "DADOS SIMULADOS" : "SNMPv2c";
+    public string ModeShort => Settings.SimulationEnabled ? "SIMULAÇÃO" : "SNMP";
     public string Connection => _snapshot?.IsOnline == true ? "ONLINE" : "OFFLINE";
     public string BoardTemperature => Format(_snapshot?.Board1.Celsius);
     public string CpuTemperature => Format(_snapshot?.Cpu.Celsius);
@@ -55,7 +52,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string StatusText => ThermalRules.Description(ThermalRules.Evaluate(_snapshot, Settings));
     public string StatusLabel => ThermalRules.Evaluate(_snapshot, Settings) switch
     {
-        ThermalLevel.Stable => "ESTÁVEL",
+        ThermalLevel.Stable => "NORMAL",
         ThermalLevel.Warning => "ATENÇÃO",
         ThermalLevel.Critical => "CRÍTICO",
         _ => "INDISPONÍVEL"
@@ -66,13 +63,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ThermalLevel.Warning => WarningAccent,
         ThermalLevel.Critical => CriticalAccent,
         _ => UnavailableAccent
-    };
-    public Brush StatusSurfaceBrush => ThermalRules.Evaluate(_snapshot, Settings) switch
-    {
-        ThermalLevel.Stable => StableSurface,
-        ThermalLevel.Warning => WarningSurface,
-        ThermalLevel.Critical => CriticalSurface,
-        _ => UnavailableSurface
     };
     public string LastUpdate => _lastSuccess is null ? "Sem leitura válida" : $"Atualizado às {_lastSuccess:HH:mm:ss}";
     public string ElapsedSinceSuccess
@@ -186,9 +176,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void Refresh()
     {
-        foreach (var name in new[] { nameof(DeviceName), nameof(Mode), nameof(Connection), nameof(BoardTemperature),
+        foreach (var name in new[] { nameof(DeviceName), nameof(Mode), nameof(ModeShort), nameof(Connection), nameof(BoardTemperature),
                      nameof(CpuTemperature), nameof(Board2Temperature), nameof(StatusText), nameof(StatusLabel),
-                     nameof(StatusBrush), nameof(StatusSurfaceBrush), nameof(LastUpdate), nameof(ElapsedSinceSuccess),
+                     nameof(StatusBrush), nameof(LastUpdate), nameof(ElapsedSinceSuccess),
                      nameof(PollIntervalText), nameof(WarningLimitText), nameof(CriticalLimitText),
                      nameof(Detail), nameof(Diagnostics), nameof(AlwaysOnTop) })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));

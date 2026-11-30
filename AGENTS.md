@@ -1,4 +1,6 @@
-# Regras permanentes do BC Thermal
+# Regras permanentes do BC Monitoramento
+
+- Seguir [DESIGN.md](DESIGN.md) nas alterações de interface. Nome visível do produto: BC Monitoramento; os identificadores internos BCThermal podem permanecer.
 
 - Interface e documentação em português brasileiro; nomes de código em inglês.
 - O aplicativo consulta o MikroTik somente por SNMP GET. Nunca adicionar SNMP SET, comandos administrativos, alteração de firewall, API MikroTik ou telemetria.
