@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
 using BCThermal.Services;
 using BCThermal.ViewModels;
 
@@ -11,11 +13,14 @@ public partial class MainWindow : Window
     private readonly WindowPlacementStore _placement = new();
     private Rect? _collapsedBounds;
     private bool _expanded;
+    private readonly DispatcherTimer _fanTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
 
     public MainWindow()
     {
         InitializeComponent();
+        _fanTimer.Tick += (_, _) => { foreach (var fan in new[] { FanOne, FanTwo, FanThree, FanFour }) fan.Advance(); };
         DataContext = _viewModel;
+        _viewModel.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(MainViewModel.HasSparkline)) UpdateLayoutMode(); };
         Topmost = _viewModel.AlwaysOnTop;
         SourceInitialized += (_, _) =>
         {
@@ -28,12 +33,18 @@ public partial class MainWindow : Window
             _viewModel.Start();
         };
         SizeChanged += (_, _) => UpdateLayoutMode();
+        StateChanged += (_, _) => UpdateFanAnimations();
         Closing += OnClosing;
-        Closed += async (_, _) => await _viewModel.StopAsync();
+        Closed += async (_, _) => { _fanTimer.Stop(); await _viewModel.StopAsync(); };
     }
 
     private void UpdateLayoutMode()
     {
+        if (_expanded)
+        {
+            var preferredBase = Math.Min(_collapsedBounds?.Height ?? 300, Math.Max(190, ActualHeight - 96));
+            DetailsRegion.Height = Math.Clamp(ActualHeight - preferredBase - 8, 88, 432);
+        }
         var baseHeight = _expanded ? ActualHeight - DetailsRegion.ActualHeight - 8 : ActualHeight;
         var horizontal = ActualWidth >= 500 && baseHeight < 270;
         var compact = !horizontal && (ActualWidth < 300 || baseHeight < 270);
@@ -44,6 +55,8 @@ public partial class MainWindow : Window
         var oversized = !_expanded && ActualHeight >= 450;
         RootGrid.VerticalAlignment = oversized ? VerticalAlignment.Top : VerticalAlignment.Stretch;
         RootGrid.RowDefinitions[1].Height = oversized ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        SparklineRegion.Visibility = !compact && !horizontal && baseHeight >= 340 && _viewModel.HasSparkline
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
@@ -76,8 +89,8 @@ public partial class MainWindow : Window
         var work = _placement.GetCurrentWorkArea(this);
         var normal = WindowState == WindowState.Normal;
         var available = Math.Max(0, work.Height - Height);
-        var added = normal ? Math.Min(208, available) : 0;
-        var detailsHeight = added >= 100 ? added - 8 : Math.Min(200, Math.Max(88, work.Height * 0.3));
+        var added = normal ? Math.Min(440, available) : 0;
+        var detailsHeight = added >= 100 ? added - 8 : Math.Min(240, Math.Max(88, work.Height * 0.3));
 
         _expanded = true;
         DetailsRegion.Height = detailsHeight;
@@ -85,12 +98,14 @@ public partial class MainWindow : Window
         MoreButton.Content = "Ver menos";
         if (normal)
         {
-            MinHeight = Math.Min(work.Height, 280);
+            MinHeight = Math.Min(work.Height, 286);
             Height = Math.Min(work.Height, Height + added);
             Left = Math.Clamp(Left, work.Left, Math.Max(work.Left, work.Right - Width));
             Top = Math.Clamp(Top, work.Top, Math.Max(work.Top, work.Bottom - Height));
         }
         UpdateLayoutMode();
+        UpdateFanAnimations();
+        _ = _viewModel.SetHistoryVisibleAsync(true);
     }
 
     private void CollapseDetails()
@@ -110,6 +125,8 @@ public partial class MainWindow : Window
         }
         _collapsedBounds = null;
         UpdateLayoutMode();
+        UpdateFanAnimations();
+        _ = _viewModel.SetHistoryVisibleAsync(false);
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)
@@ -130,6 +147,23 @@ public partial class MainWindow : Window
             PinToggle.IsChecked = _viewModel.AlwaysOnTop;
             LocalLog.Error("Falha ao salvar opção de janela", ex);
             MessageBox.Show("Não foi possível salvar a opção de janela.", "BC Monitoramento", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void Range_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out var minutes))
+            await _viewModel.SelectHistoryRangeAsync(minutes);
+    }
+
+    private void UpdateFanAnimations()
+    {
+        var enabled = _expanded && WindowState != WindowState.Minimized && IsVisible;
+        if (enabled) _fanTimer.Start(); else _fanTimer.Stop();
+        foreach (var fan in new[] { FanOne, FanTwo, FanThree, FanFour })
+        {
+            fan.AnimationsEnabled = enabled;
+            fan.Update();
         }
     }
 }

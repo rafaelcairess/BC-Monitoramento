@@ -48,4 +48,30 @@ public sealed class ThermalRulesTests
     [Fact]
     public void InvalidThresholdOrderIsRejected() =>
         Assert.NotEmpty(ThermalRules.Validate(new AppSettings { WarningCelsius = 42, CriticalCelsius = 39 }));
+
+    [Fact]
+    public async Task HardwareSimulationKeepsZeroForUnusedPsu()
+    {
+        var reading = await new SimulationHardwareCollector().ReadAsync(new AppSettings(), "", CancellationToken.None);
+        Assert.True(reading.IsSimulated);
+        Assert.Equal(7077, reading.Value(SensorOids.Fan1));
+        Assert.Equal(0, reading.Value(SensorOids.Psu2Voltage));
+        Assert.Equal(0, reading.Value(SensorOids.Psu2Current));
+    }
+
+    [Theory]
+    [InlineData(SimulationScenario.Gradual, ThermalLevel.Stable, ThermalLevel.Critical)]
+    [InlineData(SimulationScenario.Cooling, ThermalLevel.Critical, ThermalLevel.Stable)]
+    public async Task SimulationChangesTemperatureOverTime(SimulationScenario scenario, ThermalLevel firstLevel, ThermalLevel lastLevel)
+    {
+        var settings = new AppSettings { Scenario = scenario };
+        var collector = new SimulationCollector();
+        var first = await collector.ReadAsync(settings, "", CancellationToken.None);
+        ThermalSnapshot last = first;
+        for (var index = 0; index < 200; index++) last = await collector.ReadAsync(settings, "", CancellationToken.None);
+        Assert.Equal(firstLevel, ThermalRules.Evaluate(first, settings));
+        Assert.Equal(lastLevel, ThermalRules.Evaluate(last, settings));
+        collector.Reset();
+        Assert.Equal(first.Board1.Celsius, (await collector.ReadAsync(settings, "", CancellationToken.None)).Board1.Celsius);
+    }
 }

@@ -13,3 +13,6 @@ community.dat
 window.json
 *.pfx
 *.snmp
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

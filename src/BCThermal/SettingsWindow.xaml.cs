@@ -13,7 +13,8 @@ public partial class SettingsWindow : Window
     [
         new("Estável", SimulationScenario.Stable), new("Elevada", SimulationScenario.Warning),
         new("Crítica", SimulationScenario.Critical), new("Sem comunicação", SimulationScenario.Offline),
-        new("Recuperação", SimulationScenario.Recovery), new("Oscilação gradual", SimulationScenario.Gradual)
+        new("Recuperação da comunicação", SimulationScenario.Recovery), new("Aquecimento gradual", SimulationScenario.Gradual),
+        new("Recuperação térmica", SimulationScenario.Cooling)
     ];
     public AppSettings? Result { get; private set; }
     public string Community => CommunityBox.Password;
@@ -32,6 +33,15 @@ public partial class SettingsWindow : Window
         CpuDivisorBox.Text = current.CpuDivisor.ToString(CultureInfo.GetCultureInfo("pt-BR"));
         Board1DivisorBox.Text = current.Board1Divisor.ToString(CultureInfo.GetCultureInfo("pt-BR"));
         Board2DivisorBox.Text = current.Board2Divisor.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        FanDivisorBox.Text = current.FanDivisor.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        PowerDivisorBox.Text = current.PowerDivisor.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        VoltageDivisorBox.Text = current.VoltageDivisor.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        CurrentDivisorBox.Text = current.CurrentDivisor.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        HardwarePollBox.Text = current.HardwarePollSeconds.ToString();
+        HistoryWriteBox.Text = current.HistoryWriteSeconds.ToString();
+        RetentionBox.Text = current.HistoryRetentionDays.ToString();
+        TrendObserveBox.Text = current.TrendObserveTenMinutes.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        TrendAbnormalBox.Text = current.TrendAbnormalFifteenMinutes.ToString(CultureInfo.GetCultureInfo("pt-BR"));
         SimulationCheck.IsChecked = current.SimulationEnabled;
         ScenarioBox.ItemsSource = Choices;
         ScenarioBox.SelectedItem = Choices.First(choice => choice.Value == current.Scenario);
@@ -47,7 +57,16 @@ public partial class SettingsWindow : Window
             !double.TryParse(CriticalBox.Text, NumberStyles.Float, culture, out var critical) ||
             !double.TryParse(CpuDivisorBox.Text, NumberStyles.Float, culture, out var cpuScale) ||
             !double.TryParse(Board1DivisorBox.Text, NumberStyles.Float, culture, out var board1Scale) ||
-            !double.TryParse(Board2DivisorBox.Text, NumberStyles.Float, culture, out var board2Scale))
+            !double.TryParse(Board2DivisorBox.Text, NumberStyles.Float, culture, out var board2Scale) ||
+            !double.TryParse(FanDivisorBox.Text, NumberStyles.Float, culture, out var fanScale) ||
+            !double.TryParse(PowerDivisorBox.Text, NumberStyles.Float, culture, out var powerScale) ||
+            !double.TryParse(VoltageDivisorBox.Text, NumberStyles.Float, culture, out var voltageScale) ||
+            !double.TryParse(CurrentDivisorBox.Text, NumberStyles.Float, culture, out var currentScale) ||
+            !int.TryParse(HardwarePollBox.Text, out var hardwarePoll) ||
+            !int.TryParse(HistoryWriteBox.Text, out var historyWrite) ||
+            !int.TryParse(RetentionBox.Text, out var retention) ||
+            !double.TryParse(TrendObserveBox.Text, NumberStyles.Float, culture, out var trendObserve) ||
+            !double.TryParse(TrendAbnormalBox.Text, NumberStyles.Float, culture, out var trendAbnormal))
         {
             Feedback.Text = "Verifique os campos numéricos.";
             return null;
@@ -57,6 +76,9 @@ public partial class SettingsWindow : Window
             DeviceAddress = AddressBox.Text.Trim(), SnmpPort = port, PollSeconds = poll, TimeoutMilliseconds = timeout,
             WarningCelsius = warning, CriticalCelsius = critical, CpuDivisor = cpuScale,
             Board1Divisor = board1Scale, Board2Divisor = board2Scale,
+            FanDivisor = fanScale, PowerDivisor = powerScale, VoltageDivisor = voltageScale, CurrentDivisor = currentScale,
+            HardwarePollSeconds = hardwarePoll, HistoryWriteSeconds = historyWrite, HistoryRetentionDays = retention,
+            TrendObserveTenMinutes = trendObserve, TrendAbnormalFifteenMinutes = trendAbnormal,
             SimulationEnabled = SimulationCheck.IsChecked == true,
             Scenario = (ScenarioBox.SelectedItem as SimulationChoice)?.Value ?? SimulationScenario.Stable,
             AlwaysOnTop = TopmostCheck.IsChecked == true

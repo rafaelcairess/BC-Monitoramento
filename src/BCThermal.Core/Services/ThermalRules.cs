@@ -31,12 +31,23 @@ public static class ThermalRules
         if (settings.SnmpPort is < 1 or > 65535) errors.Add("A porta deve estar entre 1 e 65535.");
         if (settings.PollSeconds is < 2 or > 3600) errors.Add("O intervalo deve estar entre 2 e 3600 segundos.");
         if (settings.TimeoutMilliseconds is < 100 or > 30000) errors.Add("O timeout deve estar entre 100 e 30000 ms.");
+        if (settings.HardwarePollSeconds is < 5 or > 3600) errors.Add("O intervalo de hardware deve estar entre 5 e 3600 segundos.");
+        if (settings.HistoryWriteSeconds is < 10 or > 3600) errors.Add("O intervalo de histórico deve estar entre 10 e 3600 segundos.");
+        if (settings.HardwarePollSeconds < settings.PollSeconds || settings.HistoryWriteSeconds < settings.PollSeconds)
+            errors.Add("Os intervalos de hardware e histórico devem ser iguais ou maiores que o intervalo de temperatura.");
+        if (settings.HistoryRetentionDays is < 1 or > 3650) errors.Add("A retenção deve estar entre 1 e 3650 dias.");
+        if (!double.IsFinite(settings.TrendObserveTenMinutes) || settings.TrendObserveTenMinutes <= 0 ||
+            !double.IsFinite(settings.TrendAbnormalFifteenMinutes) || settings.TrendAbnormalFifteenMinutes <= 0)
+            errors.Add("Os limites de tendência devem ser positivos.");
         if (!double.IsFinite(settings.WarningCelsius) || !double.IsFinite(settings.CriticalCelsius) ||
             settings.WarningCelsius >= settings.CriticalCelsius)
             errors.Add("O limite de atenção deve ser menor que o crítico.");
         if (settings.CpuDivisor <= 0 || settings.Board1Divisor <= 0 || settings.Board2Divisor <= 0 ||
             !double.IsFinite(settings.CpuDivisor) || !double.IsFinite(settings.Board1Divisor) || !double.IsFinite(settings.Board2Divisor))
             errors.Add("Os divisores de escala devem ser positivos.");
+        if (new[] { settings.FanDivisor, settings.PowerDivisor, settings.VoltageDivisor, settings.CurrentDivisor }
+            .Any(value => !double.IsFinite(value) || value <= 0))
+            errors.Add("Os divisores de hardware devem ser positivos.");
         return errors;
     }
 }

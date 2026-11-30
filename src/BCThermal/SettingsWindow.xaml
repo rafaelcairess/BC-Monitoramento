@@ -26,10 +26,19 @@
                 <TextBlock Text="Timeout (ms)"/><TextBox x:Name="TimeoutBox"/>
                 <TextBlock Text="Atenção Placa 1 (°C)"/><TextBox x:Name="WarningBox"/>
                 <TextBlock Text="Crítico Placa 1 (°C)"/><TextBox x:Name="CriticalBox"/>
+                <TextBlock Text="Coleta de hardware (s)"/><TextBox x:Name="HardwarePollBox"/>
+                <TextBlock Text="Gravação do histórico (s)"/><TextBox x:Name="HistoryWriteBox"/>
+                <TextBlock Text="Retenção do histórico (dias)"/><TextBox x:Name="RetentionBox"/>
+                <TextBlock Text="Tendência: aumento em 10 min (°C)"/><TextBox x:Name="TrendObserveBox"/>
+                <TextBlock Text="Aquecimento anormal: aumento em 15 min (°C)"/><TextBox x:Name="TrendAbnormalBox"/>
                 <TextBlock Text="Divisores de escala SNMP (confirmar pelo valor bruto)" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,7,0,7"/>
                 <TextBlock Text="CPU"/><TextBox x:Name="CpuDivisorBox"/>
                 <TextBlock Text="Placa 1"/><TextBox x:Name="Board1DivisorBox"/>
                 <TextBlock Text="Placa 2"/><TextBox x:Name="Board2DivisorBox"/>
+                <TextBlock Text="Ventoinhas (RPM)"/><TextBox x:Name="FanDivisorBox"/>
+                <TextBlock Text="Consumo (W)"/><TextBox x:Name="PowerDivisorBox"/>
+                <TextBlock Text="Tensão (V)"/><TextBox x:Name="VoltageDivisorBox"/>
+                <TextBlock Text="Corrente (A)"/><TextBox x:Name="CurrentDivisorBox"/>
                 <CheckBox x:Name="SimulationCheck" Content="Ativar simulação" Margin="0,8,0,8"/>
                 <TextBlock Text="Cenário da simulação"/>
                 <ComboBox x:Name="ScenarioBox" DisplayMemberPath="Name" Background="#F0F1F2" Foreground="#191B1E" Padding="5" Margin="0,3,0,11"/>

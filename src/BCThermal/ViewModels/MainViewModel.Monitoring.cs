@@ -1,0 +1,233 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using BCThermal.Core.Models;
+using BCThermal.Core.Services;
+using BCThermal.Services;
+using LiveChartsCore;
+using LiveChartsCore.Defaults;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using SkiaSharp;
+
+namespace BCThermal.ViewModels;
+
+public sealed partial class MainViewModel
+{
+    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-BR");
+    private readonly SnmpHardwareCollector _snmpHardware = new();
+    private readonly SimulationHardwareCollector _simulationHardware = new();
+    private readonly ThermalAnalysisService _analysis = new();
+    private HistoryStore _realHistory = null!;
+    private HistoryStore _simulationHistory = null!;
+    private HardwareSnapshot? _hardware;
+    private ThermalAnalysisResult? _analysisResult;
+    private IReadOnlyList<HistoryEntry> _recent = [];
+    private IReadOnlyList<HistoryEntry> _chartRows = [];
+    private DateTimeOffset _lastHardwareAttempt = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastHistoryWrite = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastPurge = DateTimeOffset.MinValue;
+    private bool _historyVisible;
+    private int _historyMinutes = 15;
+    private DateTimeOffset _chartStart = DateTimeOffset.Now.AddMinutes(-15);
+    private bool _showCpu;
+    private bool _showBoard2;
+
+    private HistoryStore ActiveHistory => Settings.SimulationEnabled ? _simulationHistory : _realHistory;
+    public ISeries[] ChartSeries { get; private set; } = [];
+    public Axis[] ChartXAxes { get; private set; } = [];
+    public Axis[] ChartYAxes { get; private set; } = [];
+    public string HistoryStatsText { get; private set; } = "Aguardando histórico.";
+    public PointCollection SparklinePoints { get; private set; } = [];
+    public bool HasSparkline => SparklinePoints.Count >= 2;
+    public bool ShowCpu { get => _showCpu; set { _showCpu = value; RebuildChart(); Notify(nameof(ShowCpu)); } }
+    public bool ShowBoard2 { get => _showBoard2; set { _showBoard2 = value; RebuildChart(); Notify(nameof(ShowBoard2)); } }
+    public int HistoryMinutes => _historyMinutes;
+    public string AnalysisSummary => _analysisResult?.Summary ?? "Coletando histórico para análise.";
+    public string AnalysisExplanation => _analysisResult?.Explanation ?? "Aguardando amostras válidas.";
+    public string AnalysisMetrics => _analysisResult is null ? "Sem dados." :
+        $"Δ 5 min  {Signed(_analysisResult.Delta5Minutes)} °C     Δ 10 min  {Signed(_analysisResult.Delta10Minutes)} °C     Δ 15 min  {Signed(_analysisResult.Delta15Minutes)} °C\n" +
+        $"Inclinação  {Signed(_analysisResult.SlopeCelsiusPerMinute)} °C/min     Média recente  {Temp(_analysisResult.RecentAverage)}\n" +
+        $"Até atenção  {Signed(_analysisResult.DistanceToWarning)} °C     Até crítico  {Signed(_analysisResult.DistanceToCritical)} °C     Aquecimento persistente  {(_analysisResult.PersistentHeating ? "sim" : "não")}";
+    public string Fan1Rpm => HardwareText(SensorOids.Fan1, "RPM", "0");
+    public string Fan2Rpm => HardwareText(SensorOids.Fan2, "RPM", "0");
+    public string Fan3Rpm => HardwareText(SensorOids.Fan3, "RPM", "0");
+    public string Fan4Rpm => HardwareText(SensorOids.Fan4, "RPM", "0");
+    public double? Fan1Value => HardwareValue(SensorOids.Fan1);
+    public double? Fan2Value => HardwareValue(SensorOids.Fan2);
+    public double? Fan3Value => HardwareValue(SensorOids.Fan3);
+    public double? Fan4Value => HardwareValue(SensorOids.Fan4);
+    public string Power => HardwareText(SensorOids.Power, "W", "0.#");
+    public string Psu1Voltage => HardwareText(SensorOids.Psu1Voltage, "V", "0.#");
+    public string Psu2Voltage => HardwareText(SensorOids.Psu2Voltage, "V", "0.#");
+    public string Psu1Current => HardwareText(SensorOids.Psu1Current, "A", "0.#");
+    public string Psu2Current => HardwareText(SensorOids.Psu2Current, "A", "0.#");
+    public string HardwareStatus => _hardware?.IsOnline == true && _snapshot?.IsOnline == true
+        ? "Leitura de hardware disponível" : "Leitura de hardware indisponível";
+    private string HardwareDiagnostics => _hardware is null ? "Hardware: nenhuma resposta recebida." :
+        $"Hardware: {_hardware.Detail}\n" + string.Join("\n\n", SensorOids.Hardware.Select(oid => _hardware.Get(oid))
+            .OfType<HardwareReading>().Select(item => $"{item.Name}\nOID: {item.Oid}\nTipo: {item.DataType} · Bruto: {item.RawValue} · Interpretado: {HardwareText(item.Oid, item.Unit, "0.#")}"));
+
+    private void InitializeMonitoring()
+    {
+        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BCThermal");
+        _realHistory = new HistoryStore(Path.Combine(directory, "history.sqlite"), false);
+        _simulationHistory = new HistoryStore(Path.Combine(directory, "history-simulation.sqlite"), true);
+        var labels = new SolidColorPaint(new SKColor(164, 169, 175));
+        var separators = new SolidColorPaint(new SKColor(56, 59, 64));
+        ChartXAxes = [new Axis { Labeler = value => _chartStart.AddMinutes(value).LocalDateTime.ToString(_historyMinutes >= 1440 ? "dd/MM HH:mm" : "HH:mm"), TextSize = 10, LabelsPaint = labels, SeparatorsPaint = separators, MinLimit = 0, MaxLimit = 15 }];
+        ChartYAxes = [new Axis { Name = "°C", TextSize = 10, LabelsPaint = labels, NamePaint = labels, SeparatorsPaint = separators }];
+    }
+
+    private void ResetMonitoring()
+    {
+        _hardware = null;
+        _recent = [];
+        _chartRows = [];
+        _analysis.Reset();
+        _analysisResult = null;
+        _lastHardwareAttempt = _lastHistoryWrite = _lastPurge = DateTimeOffset.MinValue;
+        BuildSparkline();
+        RebuildChart();
+    }
+
+    private async Task AfterPollAsync(AppSettings settings, string community, CancellationToken token)
+    {
+        var version = _settingsVersion;
+        var now = DateTimeOffset.Now;
+        if (now - _lastHardwareAttempt >= TimeSpan.FromSeconds(settings.HardwarePollSeconds))
+        {
+            _lastHardwareAttempt = now;
+            try
+            {
+                var collector = settings.SimulationEnabled ? (IHardwareCollector)_simulationHardware : _snmpHardware;
+                var result = await collector.ReadAsync(settings, community, token);
+                if (version == _settingsVersion) _hardware = result;
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested) { _hardware = null; }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) { LocalLog.Error("Falha na coleta de hardware", ex); _hardware = null; }
+        }
+        if (version != _settingsVersion) return;
+        now = DateTimeOffset.Now;
+        if (now - _lastHistoryWrite >= TimeSpan.FromSeconds(settings.HistoryWriteSeconds))
+        {
+            _lastHistoryWrite = now;
+            var row = new HistoryEntry(now, _snapshot?.Board1.Celsius, _snapshot?.Board2.Celsius, _snapshot?.Cpu.Celsius,
+                HardwareValue(SensorOids.Fan1), HardwareValue(SensorOids.Fan2), HardwareValue(SensorOids.Fan3),
+                HardwareValue(SensorOids.Fan4), HardwareValue(SensorOids.Power),
+                ThermalRules.Evaluate(_snapshot, settings), settings.SimulationEnabled);
+            await ActiveHistory.AppendAsync(row, token);
+            _recent = await ActiveHistory.QueryAsync(now.AddMinutes(-16), now, token);
+            if (version != _settingsVersion) return;
+            BuildSparkline();
+            if (_historyVisible) await LoadChartAsync(token);
+        }
+        if (now - _lastPurge >= TimeSpan.FromDays(1))
+        {
+            _lastPurge = now;
+            await ActiveHistory.PurgeAsync(settings.HistoryRetentionDays, now, token);
+        }
+        if (version == _settingsVersion) _analysisResult = _analysis.Analyze(_recent, _snapshot, settings);
+    }
+
+    public async Task SetHistoryVisibleAsync(bool visible)
+    {
+        _historyVisible = visible;
+        if (visible) await LoadChartAsync(_stop.Token);
+    }
+
+    public async Task SelectHistoryRangeAsync(int minutes)
+    {
+        if (minutes is not (15 or 60 or 360 or 1440 or 10080)) return;
+        _historyMinutes = minutes;
+        Notify(nameof(HistoryMinutes));
+        await LoadChartAsync(_stop.Token);
+    }
+
+    private async Task LoadChartAsync(CancellationToken token)
+    {
+        var version = _settingsVersion;
+        try
+        {
+            var now = DateTimeOffset.Now;
+            var start = now.AddMinutes(-_historyMinutes);
+            var rows = await ActiveHistory.QueryAsync(start, now, token);
+            if (version != _settingsVersion) return;
+            _chartStart = start;
+            ChartXAxes[0].MaxLimit = _historyMinutes;
+            Notify(nameof(ChartXAxes));
+            _chartRows = rows;
+            RebuildChart();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { LocalLog.Error("Falha ao consultar gráfico", ex); HistoryStatsText = "Histórico indisponível."; Notify(nameof(HistoryStatsText)); }
+    }
+
+    private void RebuildChart()
+    {
+        var series = new List<ISeries>();
+        AddSeries(series, "Placa 1", row => row.Board1, new SKColor(131, 201, 154));
+        if (_showCpu) AddSeries(series, "CPU", row => row.Cpu, new SKColor(130, 168, 213));
+        if (_showBoard2) AddSeries(series, "Placa 2", row => row.Board2, new SKColor(196, 169, 215));
+        series.Add(LimitSeries("Atenção", Settings.WarningCelsius, _historyMinutes, new SKColor(225, 186, 102)));
+        series.Add(LimitSeries("Crítico", Settings.CriticalCelsius, _historyMinutes, new SKColor(239, 119, 119)));
+        ChartSeries = [.. series];
+        var stats = HistorySeriesBuilder.Statistics(_chartRows, row => row.Board1);
+        HistoryStatsText = stats is null ? "Sem leituras da Placa 1 no período." :
+            $"Placa 1  mín {Temp(stats.Minimum)}   média {Temp(stats.Average)}   máx {Temp(stats.Maximum)}";
+        Notify(nameof(ChartSeries));
+        Notify(nameof(HistoryStatsText));
+    }
+
+    private void AddSeries(List<ISeries> series, string name, Func<HistoryEntry, double?> selector, SKColor color)
+    {
+        var segments = HistorySeriesBuilder.Segments(_chartRows, selector, TimeSpan.FromSeconds(Settings.HistoryWriteSeconds));
+        for (var index = 0; index < segments.Count; index++)
+            series.Add(new LineSeries<ObservablePoint>
+            {
+                Name = index == 0 ? name : $"{name} (continuação)",
+                Values = segments[index].Select(point => new ObservablePoint((point.Timestamp - _chartStart).TotalMinutes, point.Value)).ToArray(),
+                Stroke = new SolidColorPaint(color, 2), Fill = null, GeometrySize = segments[index].Count == 1 ? 4 : 0, LineSmoothness = 0
+            });
+    }
+
+    private static ISeries LimitSeries(string name, double value, int minutes, SKColor color) =>
+        new LineSeries<ObservablePoint>
+        {
+            Name = name, Values = [new ObservablePoint(0, value), new ObservablePoint(minutes, value)],
+            Stroke = new SolidColorPaint(color.WithAlpha(170), 1), Fill = null, GeometrySize = 0, LineSmoothness = 0
+        };
+
+    private void BuildSparkline()
+    {
+        var points = HistorySeriesBuilder.Segments(_recent, row => row.Board1,
+            TimeSpan.FromSeconds(Settings.HistoryWriteSeconds), 80).LastOrDefault();
+        if (points is null || points.Count < 2) { SparklinePoints = []; Notify(nameof(SparklinePoints)); Notify(nameof(HasSparkline)); return; }
+        var minimum = points.Min(item => item.Value) - 0.5;
+        var maximum = points.Max(item => item.Value) + 0.5;
+        var first = points[0].Timestamp;
+        var span = Math.Max(1, (points[^1].Timestamp - first).TotalSeconds);
+        SparklinePoints = new PointCollection(points.Select(point => new Point(
+            200 * (point.Timestamp - first).TotalSeconds / span,
+            32 - 30 * (point.Value - minimum) / (maximum - minimum))));
+        Notify(nameof(SparklinePoints));
+        Notify(nameof(HasSparkline));
+    }
+
+    private double? HardwareValue(string oid) => _snapshot?.IsOnline == true && _hardware?.IsOnline == true ? _hardware.Value(oid) : null;
+    private string HardwareText(string oid, string unit, string format) => HardwareValue(oid) is double value ? $"{value.ToString(format, Pt)} {unit}" : "—";
+    private static string Temp(double? value) => value is null ? "—" : value.Value.ToString("0.#", Pt) + " °C";
+    private static string Signed(double? value) => value?.ToString("+0.#;-0.#;0", Pt) ?? "—";
+    private void Notify(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    private void RefreshMonitoring()
+    {
+        foreach (var name in new[] { nameof(AnalysisSummary), nameof(AnalysisExplanation), nameof(AnalysisMetrics),
+            nameof(Fan1Rpm), nameof(Fan2Rpm), nameof(Fan3Rpm), nameof(Fan4Rpm),
+            nameof(Fan1Value), nameof(Fan2Value), nameof(Fan3Value), nameof(Fan4Value),
+            nameof(Power), nameof(Psu1Voltage), nameof(Psu2Voltage), nameof(Psu1Current), nameof(Psu2Current),
+            nameof(HardwareStatus) }) Notify(name);
+    }
+}

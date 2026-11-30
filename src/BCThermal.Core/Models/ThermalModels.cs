@@ -1,7 +1,7 @@
 namespace BCThermal.Core.Models;
 
 public enum ThermalLevel { Unavailable, Stable, Warning, Critical }
-public enum SimulationScenario { Stable, Warning, Critical, Offline, Recovery, Gradual }
+public enum SimulationScenario { Stable, Warning, Critical, Offline, Recovery, Gradual, Cooling }
 
 public sealed record SensorReading(string Name, string Oid, string DataType, string RawValue, double? Celsius);
 
@@ -14,6 +14,19 @@ public sealed record ThermalSnapshot(
     SensorReading Board2,
     string Detail);
 
+public sealed record HardwareReading(string Name, string Oid, string DataType, string RawValue, double? Value, string Unit);
+
+public sealed record HardwareSnapshot(
+    bool IsOnline,
+    bool IsSimulated,
+    DateTimeOffset Timestamp,
+    IReadOnlyDictionary<string, HardwareReading> Sensors,
+    string Detail)
+{
+    public HardwareReading? Get(string oid) => Sensors.GetValueOrDefault(oid);
+    public double? Value(string oid) => Get(oid)?.Value;
+}
+
 public sealed class AppSettings
 {
     public string DeviceAddress { get; set; } = "192.0.2.1";
@@ -25,6 +38,15 @@ public sealed class AppSettings
     public double CpuDivisor { get; set; } = 10;
     public double Board1Divisor { get; set; } = 10;
     public double Board2Divisor { get; set; } = 10;
+    public double FanDivisor { get; set; } = 1;
+    public double PowerDivisor { get; set; } = 10;
+    public double VoltageDivisor { get; set; } = 10;
+    public double CurrentDivisor { get; set; } = 10;
+    public int HardwarePollSeconds { get; set; } = 15;
+    public int HistoryWriteSeconds { get; set; } = 30;
+    public int HistoryRetentionDays { get; set; } = 90;
+    public double TrendObserveTenMinutes { get; set; } = 2;
+    public double TrendAbnormalFifteenMinutes { get; set; } = 3;
     public bool SimulationEnabled { get; set; } = true;
     public SimulationScenario Scenario { get; set; } = SimulationScenario.Stable;
     public bool AlwaysOnTop { get; set; }

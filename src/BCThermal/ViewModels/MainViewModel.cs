@@ -8,7 +8,7 @@ using BCThermal.Services;
 
 namespace BCThermal.ViewModels;
 
-public sealed class MainViewModel : INotifyPropertyChanged
+public sealed partial class MainViewModel : INotifyPropertyChanged
 {
     private static readonly Brush StableAccent = FrozenBrush(131, 201, 154);
     private static readonly Brush WarningAccent = FrozenBrush(225, 186, 102);
@@ -39,6 +39,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Settings = store.Load();
         Community = store.LoadCommunity();
         if (ThermalRules.Validate(Settings).Count > 0) Settings = new AppSettings();
+        InitializeMonitoring();
         _elapsedTimer.Tick += (_, _) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ElapsedSinceSuccess)));
     }
 
@@ -78,7 +79,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             return $"Última leitura: há {(int)elapsed.TotalDays} d";
         }
     }
-    public string PollIntervalText => $"{Settings.PollSeconds} s";
+    public string PollIntervalText => $"{Settings.PollSeconds} s · hardware {Settings.HardwarePollSeconds} s";
     public string WarningLimitText => Format(Settings.WarningCelsius);
     public string CriticalLimitText => Format(Settings.CriticalCelsius);
     public string Detail => _detail;
@@ -89,7 +90,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (_snapshot is null) return "Nenhuma resposta recebida.";
             string Line(SensorReading sensor) => $"{sensor.Name}\nOID: {sensor.Oid}\nTipo: {sensor.DataType} · Bruto: {sensor.RawValue} · °C: {Format(sensor.Celsius)}";
-            return $"{_snapshot.Detail}\nÚltima tentativa: {_snapshot.Timestamp:dd/MM/yyyy HH:mm:ss}\nÚltimo sucesso: {LastUpdate}\n\n{Line(_snapshot.Board1)}\n\n{Line(_snapshot.Cpu)}\n\n{Line(_snapshot.Board2)}";
+            return $"{_snapshot.Detail}\nÚltima tentativa: {_snapshot.Timestamp:dd/MM/yyyy HH:mm:ss}\nÚltimo sucesso: {LastUpdate}\n\n{Line(_snapshot.Board1)}\n\n{Line(_snapshot.Cpu)}\n\n{Line(_snapshot.Board2)}\n\n{HardwareDiagnostics}";
         }
     }
 
@@ -143,7 +144,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
             LocalLog.Error("Falha na coleta", ex);
             if (version == _settingsVersion) SetOffline($"Falha na consulta SNMP ({ex.GetType().Name}).");
         }
-        finally { _readGate.Release(); Refresh(); }
+        finally
+        {
+            try { if (version == _settingsVersion && !token.IsCancellationRequested) await AfterPollAsync(settings, community, token); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { LocalLog.Error("Falha no monitoramento adicional", ex); }
+            _readGate.Release();
+            Refresh();
+        }
     }
 
     private void SetOffline(string reason)
@@ -160,9 +168,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _settingsVersion++;
         Settings = settings;
         Community = community;
+        _simulation.Reset();
         _snapshot = null;
         _lastSuccess = null;
         _detail = "Aguardando primeira leitura.";
+        ResetMonitoring();
         Refresh();
         _ = PollAsync(_stop.Token);
     }
@@ -182,6 +192,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                      nameof(PollIntervalText), nameof(WarningLimitText), nameof(CriticalLimitText),
                      nameof(Detail), nameof(Diagnostics), nameof(AlwaysOnTop) })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        RefreshMonitoring();
     }
 
     public async Task StopAsync()

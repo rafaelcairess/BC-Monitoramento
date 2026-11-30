@@ -10,6 +10,12 @@
 - Os OIDs informados no escopo estão confirmados, mas a escala por SNMP precisa ser conferida no equipamento. Preservar valor bruto e tipo no diagnóstico.
 - Simulação deve ser identificada explicitamente e não deve enviar pacotes ao equipamento.
 - Manter coleta assíncrona, timeout, cancelamento e apenas uma consulta de monitoramento por vez.
+- As temperaturas usam o intervalo padrão de 5 s. Hardware usa 15 s e gravação SQLite usa 30 s por padrão; os intervalos e a retenção são configuráveis. Consultas SNMP de temperatura e hardware permanecem sequenciais.
+- Históricos reais e simulados ficam em arquivos separados; jamais gravar dados simulados no banco real nem converter ausência de leitura em zero.
+- Não classificar PSU 2 em 0 V como falha sem evidência adicional. Preservar OID, tipo e valor bruto no diagnóstico.
+- Tendências exigem amostras distribuídas e continuidade temporal. Não inferir causa específica, como falha do ar-condicionado, apenas pela temperatura.
+- Gráficos de períodos longos devem reduzir pontos sem ligar trechos separados por falta de coleta. Animações devem parar fora da seção expandida ou com a janela minimizada.
 - Configurações locais ficam em `%LOCALAPPDATA%\BCThermal`; comunidade SNMP protegida via DPAPI do usuário Windows.
 - Antes de publicar alterações, compilar, executar testes e verificar que nenhum dado sensível entrou no Git.
+- A publicação Windows x64 em `publish/win-x64` deve ser regenerada após alterações de código.
 - Não criar repositório remoto ou publicar código sem autorização explícita.

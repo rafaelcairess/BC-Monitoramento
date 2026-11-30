@@ -18,4 +18,6 @@ public static class SensorOids
     public const string Uptime = "1.3.6.1.2.1.1.3.0";
     public const string LegacyCpu = "1.3.6.1.4.1.14988.1.1.3.11.0";
     public static readonly string[] Priority = [Cpu, Board1, Board2];
+    public static readonly string[] Hardware = [Fan1, Fan2, Fan3, Fan4, Power,
+        Psu1Voltage, Psu2Voltage, Psu1Current, Psu2Current];
 }

@@ -45,7 +45,8 @@ public sealed class SnmpCollector : IThermalCollector
         if (!values.TryGetValue(oid, out var variable)) return new(name, oid, "Ausente", "—", null);
         var data = variable.Data;
         var raw = data.ToString() ?? "";
-        var numeric = double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+        var numericType = data.TypeCode is SnmpType.Integer32 or SnmpType.Gauge32 or SnmpType.Counter32 or SnmpType.Counter64;
+        var numeric = numericType && double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
             && double.IsFinite(value) && divisor > 0 ? value / divisor : (double?)null;
         return new(name, oid, data.TypeCode.ToString(), raw, numeric);
     }
@@ -54,6 +55,7 @@ public sealed class SnmpCollector : IThermalCollector
 public sealed class SimulationCollector : IThermalCollector
 {
     private int _step;
+    public void Reset() => Interlocked.Exchange(ref _step, 0);
 
     public Task<ThermalSnapshot> ReadAsync(AppSettings settings, string community, CancellationToken cancellationToken)
     {
@@ -65,7 +67,8 @@ public sealed class SimulationCollector : IThermalCollector
         {
             SimulationScenario.Warning => settings.WarningCelsius + 1,
             SimulationScenario.Critical => settings.CriticalCelsius + 1,
-            SimulationScenario.Gradual => 35 + step % 12,
+            SimulationScenario.Gradual => 35 + Math.Min(8, step * settings.PollSeconds / 120.0),
+            SimulationScenario.Cooling => 44 - Math.Min(9, step * settings.PollSeconds / 120.0),
             _ => 36
         };
         SensorReading Reading(string name, string oid, double value) =>
@@ -81,7 +84,8 @@ public sealed class SimulationCollector : IThermalCollector
         SimulationScenario.Warning => "temperatura elevada",
         SimulationScenario.Critical => "temperatura crítica",
         SimulationScenario.Recovery => "recuperação da comunicação",
-        SimulationScenario.Gradual => "oscilação gradual",
+        SimulationScenario.Gradual => "aquecimento gradual",
+        SimulationScenario.Cooling => "recuperação térmica",
         _ => "temperatura estável"
     };
 }
