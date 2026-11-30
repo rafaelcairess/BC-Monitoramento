@@ -11,7 +11,7 @@ As capturas mostram a área cliente renderizada pelo WPF. A barra de título nat
 ## Painel expandido
 
 - [Mínimo 640 × 480](expandido-640x480.png), [inicial 960 × 720](expandido-simulacao.png), [1200 × 800](expandido-1200x800.png) e [maximizado](expandido-maximizado.png).
-- [Sete dias em 640 × 480](historico-7dias.png), [séries opcionais de CPU e Placa 2](historico-series-opcionais.png) e [ausência de histórico](historico-sem-dados.png).
+- [Sete dias em 640 × 480](historico-7dias.png), [séries opcionais de CPU e Placa 2](historico-series-opcionais.png), [ausência de histórico](historico-sem-dados.png) e [análise completa com tendência](analise-completa.png).
 - [Configurações](configuracoes.png) e [Configurações → Diagnóstico SNMP](diagnostico-snmp.png). O dashboard não tem uma área de diagnóstico.
 
 Execute `dotnet run --project tools/LayoutQa/LayoutQa.csproj -c Release` para repetir as capturas. O roteiro percorre 29 larguras expandidas, alterna os modos repetidamente, verifica a restauração compacta após maximizar, testa os cantos do monitor e a recuperação de posição fora da tela, reinicia a janela para conferir a persistência independente e simula o enquadramento após reduzir a área útil para 1366 × 768.

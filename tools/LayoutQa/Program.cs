@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using BCThermal;
 using BCThermal.Core.Models;
+using BCThermal.Core.Services;
 using BCThermal.Services;
 using BCThermal.ViewModels;
 
@@ -20,6 +21,7 @@ internal static class Program
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+        CheckRealModeFailure();
         var output = Path.Combine(AppContext.BaseDirectory, "results");
         Directory.CreateDirectory(output);
         var modesPath = Path.Combine(output, "window-modes-qa.json");
@@ -93,6 +95,16 @@ internal static class Program
             }
             if (width == 960)
             {
+                var analysisField = typeof(MainViewModel).GetField("_analysisResult", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                var previousAnalysis = analysisField.GetValue(actualModel);
+                analysisField.SetValue(actualModel, new ThermalAnalysisResult(AnalysisState.Stable,
+                    "Temperatura estável.", "A tendência foi calculada com amostras contínuas.",
+                    0.1, 0.2, 0.3, 0.04, 36, 3, 6, false));
+                typeof(MainViewModel).GetMethod("RefreshMonitoring", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(actualModel, null);
+                Pump();
+                Capture(window, Path.Combine(output, "expanded-analysis-complete.png"));
+                analysisField.SetValue(actualModel, previousAnalysis);
+                typeof(MainViewModel).GetMethod("RefreshMonitoring", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(actualModel, null);
                 var chart = Control<ThermalChartControl>(dashboard, "ChartPanel");
                 ((CheckBox)chart.FindName("CpuCheck")!).IsChecked = true;
                 ((CheckBox)chart.FindName("Board2Check")!).IsChecked = true;
@@ -220,6 +232,19 @@ internal static class Program
                 writable.SetValue(name, original, kind);
             }
         }
+    }
+
+    private static void CheckRealModeFailure()
+    {
+        var model = new MainViewModel(new SettingsStore());
+        model.Settings.SimulationEnabled = false;
+        typeof(MainViewModel).GetMethod("SetOffline", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(model, new object[] { "Falha na consulta SNMP." });
+        if (model.Settings.SimulationEnabled || model.ModeShort != "SNMP" || model.Connection != "DESCONECTADO" ||
+            model.BoardTemperature != "—" || model.DeviceName != "Identidade indisponível")
+            throw new Exception("Falha SNMP alterou o modo real ou exibiu leitura não recebida.");
+        model.StopAsync().GetAwaiter().GetResult();
+        Console.WriteLine("Falha SNMP em modo real: simulação não ativada e leituras indisponíveis.");
     }
 
     private static MainWindow CreateWindow(string modesPath, string oldPath)

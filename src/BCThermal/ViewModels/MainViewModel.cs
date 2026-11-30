@@ -47,7 +47,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     }
 
     public string DeviceName => Settings.SimulationEnabled ? "CCR1072" :
-        _identification?.Identity.Value ?? "Identidade SNMP pendente";
+        _snapshot?.IsOnline == true ? _identification?.Identity.Value ?? "Identidade não informada" : "Identidade indisponível";
     public string Mode => Settings.SimulationEnabled ? "DADOS SIMULADOS" : "SNMPv2c";
     public string ModeShort => Settings.SimulationEnabled ? "SIMULAÇÃO" : "SNMP";
     public string Connection => _snapshot?.IsOnline == true ? "CONECTADO" : "DESCONECTADO";

@@ -4,8 +4,8 @@ Execute com a conta Windows que operará o monitor. Registre data, versão do ap
 
 ## Instalação e identificação
 
-- [ ] Copiar **todo** o conteúdo de `publish\win-x64` para uma pasta estável no Windows Server 2022 x64; executar `BCThermal.exe`. Confirmar ícone próprio, foto local do CCR1072 no painel expandido e aviso **SIMULAÇÃO** no início.
-- [ ] Em Configurações, informar IP, porta e comunidade de leitura existentes; desativar simulação. Não alterar serviços, permissões ou configuração do MikroTik por este roteiro.
+- [ ] Extrair **todo** o conteúdo de `BC-Monitoramento-1.0.0-win-x64.zip` em uma pasta estável no Windows Server 2022 x64; executar `BCThermal.exe`. Confirmar ícone próprio, foto local do CCR1072 no painel expandido e modo SNMP real, sem leitura nem comunidade na instalação nova.
+- [ ] Em Configurações, informar IP, porta e comunidade de leitura existentes; manter a simulação desativada. Se a simulação for ativada explicitamente para treinamento, conferir o aviso **SIMULAÇÃO** em ambos os modos. Não alterar serviços, permissões ou configuração do MikroTik por este roteiro.
 - [ ] Confirmar que o nome exibido corresponde ao `sysName` real (`1.3.6.1.2.1.1.5.0`). Conferir modelo `mtxrBoardName` e versão `mtxrLicVersion` em **Configurações → Diagnóstico SNMP**. Se algum OID não existir, registrar indisponibilidade; não inferir modelo ou versão pela fotografia.
 - [ ] Se o modelo for diferente de `CCR1072-1G-8S+` ou faltarem sensores esperados, conferir o aviso de compatibilidade e interromper a aceitação até revisar os OIDs aplicáveis.
 

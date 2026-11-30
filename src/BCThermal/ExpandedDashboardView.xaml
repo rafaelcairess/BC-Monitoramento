@@ -6,8 +6,8 @@
     <Grid Margin="16,12">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Height="100">
-            <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="66"/></Grid.RowDefinitions>
+        <Grid Grid.Row="0" Height="89">
+            <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="55"/></Grid.RowDefinitions>
             <Grid Grid.Row="0">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding DeviceName}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding DeviceName}"/>
@@ -27,19 +27,15 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="230"/></Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                     <TextBlock Text="{Binding DeviceModel}" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DeviceModel}"/>
-                    <TextBlock Text="{Binding RouterOsVersion, StringFormat='RouterOS: {0}'}" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="{Binding OperatingContextText}" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OperatingContextText}"/>
+                    <TextBlock Text="{Binding RouterOsDisplay}" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"/>
                     <TextBlock Text="{Binding CompatibilityWarning}" FontSize="11" Foreground="{StaticResource WarningBrush}"
                                TextTrimming="CharacterEllipsis" ToolTip="{Binding CompatibilityWarning}" Margin="0,5,0,0"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                    <Image Width="225" Height="53" Stretch="Uniform" SnapsToDevicePixels="True"
-                           AutomationProperties.Name="Imagem de referência do MikroTik CCR1072-1G-8S+">
-                        <Image.Source><CroppedBitmap Source="pack://application:,,,/BCThermal;component/Assets/ccr1072-official.png" SourceRect="0,120,699,205"/></Image.Source>
-                    </Image>
-                    <TextBlock Text="Imagem de referência · CCR1072" FontSize="10" TextAlignment="Right"
-                               Foreground="{StaticResource SecondaryTextBrush}"/>
-                </StackPanel>
+                <Image Grid.Column="1" Width="225" Height="53" Stretch="Uniform" SnapsToDevicePixels="True"
+                       VerticalAlignment="Center" HorizontalAlignment="Right"
+                       AutomationProperties.Name="Imagem do modelo MikroTik CCR1072-1G-8S+">
+                    <Image.Source><CroppedBitmap Source="pack://application:,,,/BCThermal;component/Assets/ccr1072-official.png" SourceRect="0,120,699,205"/></Image.Source>
+                </Image>
             </Grid>
         </Grid>
 
@@ -96,7 +92,7 @@
 
         <Grid Grid.Row="3" Margin="0,10,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <Button x:Name="LessButton" Style="{StaticResource PlainButton}" Content="Ver menos" Padding="12,5" Click="Less_Click"/>
+            <Button x:Name="LessButton" Style="{StaticResource PlainButton}" Content="Recolher" Padding="12,5" Click="Less_Click"/>
             <TextBlock Grid.Column="2" Text="{Binding ElapsedSinceSuccess}" FontSize="10"
                        Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center"/>
         </Grid>

@@ -5,6 +5,9 @@ namespace BCThermal.Tests;
 
 public sealed class ThermalRulesTests
 {
+    [Fact]
+    public void NewInstallationStartsInRealMode() => Assert.False(new AppSettings().SimulationEnabled);
+
     private static ThermalSnapshot Snapshot(double? board, bool online = true) => new(
         online, false, DateTimeOffset.Now,
         new("CPU", SensorOids.Cpu, "Integer32", "500", 50),

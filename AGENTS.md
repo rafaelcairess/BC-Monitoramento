@@ -15,7 +15,7 @@
 - Não classificar PSU 2 em 0 V como falha sem evidência adicional. Preservar OID, tipo e valor bruto no diagnóstico.
 - Tendências exigem amostras distribuídas e continuidade temporal. Não inferir causa específica, como falha do ar-condicionado, apenas pela temperatura.
 - Gráficos de períodos longos devem reduzir pontos sem ligar trechos separados por falta de coleta. Animações devem parar fora da seção expandida ou com a janela minimizada.
-- As apresentações compacta e expandida compartilham um único `MainViewModel` na mesma janela. Salvar e restaurar a geometria de cada modo separadamente; manter `Ver menos` acessível mesmo quando o painel precisa rolar.
+- As apresentações compacta e expandida compartilham um único `MainViewModel` na mesma janela. Salvar e restaurar a geometria de cada modo separadamente; manter `Recolher` acessível mesmo quando o painel precisa rolar.
 - Configurações locais ficam em `%LOCALAPPDATA%\BCThermal`; comunidade SNMP protegida via DPAPI do usuário Windows.
 - Antes de publicar alterações, compilar, executar testes e verificar que nenhum dado sensível entrou no Git.
 - A publicação Windows x64 em `publish/win-x64` deve ser regenerada após alterações de código.

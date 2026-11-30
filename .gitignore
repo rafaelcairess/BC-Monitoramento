@@ -4,6 +4,7 @@ obj/
 .idea/
 TestResults/
 publish/
+dist/
 *.user
 *.suo
 *.log

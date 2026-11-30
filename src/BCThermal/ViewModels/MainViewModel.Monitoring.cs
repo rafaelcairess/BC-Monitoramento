@@ -63,12 +63,12 @@ public sealed partial class MainViewModel
     public string AnalysisAverage => Temp(_analysisResult?.RecentAverage);
     public string AnalysisToWarning => SignedUnit(_analysisResult?.DistanceToWarning, "°C");
     public string AnalysisToCritical => SignedUnit(_analysisResult?.DistanceToCritical, "°C");
-    public string OperatingContextText => $"Atenção {WarningLimitText}  ·  Crítico {CriticalLimitText}  ·  coleta {PollIntervalText}";
-    public string AnalysisPersistent => _analysisResult is null ? "—" : _analysisResult.PersistentHeating ? "Sim" : "Não";
-    public string AnalysisMetrics => _analysisResult is null ? "Sem dados." :
-        $"Δ 5 min  {Signed(_analysisResult.Delta5Minutes)} °C     Δ 10 min  {Signed(_analysisResult.Delta10Minutes)} °C     Δ 15 min  {Signed(_analysisResult.Delta15Minutes)} °C\n" +
-        $"Inclinação  {Signed(_analysisResult.SlopeCelsiusPerMinute)} °C/min     Média recente  {Temp(_analysisResult.RecentAverage)}\n" +
-        $"Até atenção  {Signed(_analysisResult.DistanceToWarning)} °C     Até crítico  {Signed(_analysisResult.DistanceToCritical)} °C     Aquecimento persistente  {(_analysisResult.PersistentHeating ? "sim" : "não")}";
+    public string AnalysisPersistent => _analysisResult?.SlopeCelsiusPerMinute is null ? "—" :
+        _analysisResult.PersistentHeating ? "Sim" : "Não";
+    public Visibility AnalysisTrendVisibility => _analysisResult?.SlopeCelsiusPerMinute is null
+        ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility AnalysisMarginsVisibility => _analysisResult?.DistanceToWarning is null
+        ? Visibility.Collapsed : Visibility.Visible;
     public string Fan1Rpm => HardwareText(SensorOids.Fan1, "RPM", "0");
     public string Fan2Rpm => HardwareText(SensorOids.Fan2, "RPM", "0");
     public string Fan3Rpm => HardwareText(SensorOids.Fan3, "RPM", "0");
@@ -82,12 +82,13 @@ public sealed partial class MainViewModel
     public string Psu2Voltage => HardwareText(SensorOids.Psu2Voltage, "V", "0.#");
     public string Psu1Current => HardwareText(SensorOids.Psu1Current, "A", "0.#");
     public string Psu2Current => HardwareText(SensorOids.Psu2Current, "A", "0.#");
-    public string HardwareStatus => _hardware?.IsOnline == true && _snapshot?.IsOnline == true
-        ? "Leitura de hardware disponível" : "Leitura de hardware indisponível";
-    public string DeviceModel => Settings.SimulationEnabled ? "CCR1072-1G-8S+ (simulado)" :
-        _identification?.BoardName.Value ?? "Modelo não informado por SNMP";
-    public string RouterOsVersion => Settings.SimulationEnabled ? "Versão não simulada" :
-        _identification?.RouterOsVersion.Value ?? "Versão não informada por SNMP";
+    public string HardwareStatus => _snapshot?.IsOnline != true || _lastHardwareAttempt == DateTimeOffset.MinValue ? "" :
+        _hardware?.IsOnline != true ? "Sensores de hardware indisponíveis" :
+        _hardware.Sensors.Values.Any(item => item.Value is null) ? "Leitura de hardware parcial" : "";
+    public string DeviceModel => Settings.SimulationEnabled || _snapshot?.IsOnline != true || _identification?.BoardName.Value is not string model
+        ? "" : $"Modelo: {model}";
+    public string RouterOsDisplay => Settings.SimulationEnabled || _snapshot?.IsOnline != true || _identification?.RouterOsVersion.Value is not string version
+        ? "" : $"RouterOS {version}";
     public string? CompatibilityWarning
     {
         get
@@ -314,13 +315,13 @@ public sealed partial class MainViewModel
     private void Notify(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private void RefreshMonitoring()
     {
-        foreach (var name in new[] { nameof(AnalysisSummary), nameof(AnalysisExplanation), nameof(AnalysisMetrics),
+        foreach (var name in new[] { nameof(AnalysisSummary), nameof(AnalysisExplanation),
             nameof(AnalysisDelta5), nameof(AnalysisDelta10), nameof(AnalysisDelta15), nameof(AnalysisSlope),
             nameof(AnalysisAverage), nameof(AnalysisToWarning), nameof(AnalysisToCritical), nameof(AnalysisPersistent),
+            nameof(AnalysisTrendVisibility), nameof(AnalysisMarginsVisibility),
             nameof(Fan1Rpm), nameof(Fan2Rpm), nameof(Fan3Rpm), nameof(Fan4Rpm),
             nameof(Fan1Value), nameof(Fan2Value), nameof(Fan3Value), nameof(Fan4Value),
             nameof(Power), nameof(Psu1Voltage), nameof(Psu2Voltage), nameof(Psu1Current), nameof(Psu2Current),
-            nameof(HardwareStatus), nameof(DeviceModel), nameof(RouterOsVersion), nameof(CompatibilityWarning),
-            nameof(OperatingContextText) }) Notify(name);
+            nameof(HardwareStatus), nameof(DeviceModel), nameof(RouterOsDisplay), nameof(CompatibilityWarning) }) Notify(name);
     }
 }

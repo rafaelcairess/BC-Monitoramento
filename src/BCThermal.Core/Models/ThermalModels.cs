@@ -55,7 +55,7 @@ public sealed class AppSettings
     public int HistoryRetentionDays { get; set; } = 90;
     public double TrendObserveTenMinutes { get; set; } = 2;
     public double TrendAbnormalFifteenMinutes { get; set; } = 3;
-    public bool SimulationEnabled { get; set; } = true;
+    public bool SimulationEnabled { get; set; }
     public SimulationScenario Scenario { get; set; } = SimulationScenario.Stable;
     public bool AlwaysOnTop { get; set; }
     public bool StartWithWindows { get; set; }

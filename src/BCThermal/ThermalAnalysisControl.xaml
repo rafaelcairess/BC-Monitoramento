@@ -19,12 +19,11 @@
         <TextBlock Text="{Binding AnalysisSummary}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,7"/>
         <TextBlock Text="{Binding AnalysisExplanation}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,11"/>
         <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,0,0,11"/>
-        <Grid>
+        <Grid Visibility="{Binding AnalysisTrendVisibility}">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <TextBlock Grid.Row="0" Style="{StaticResource MetricLabel}" Text="Variação · 5 min"/>
             <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisDelta5}"/>
@@ -32,16 +31,20 @@
             <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisDelta10}"/>
             <TextBlock Grid.Row="2" Style="{StaticResource MetricLabel}" Text="Variação · 15 min"/>
             <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisDelta15}"/>
-            <TextBlock Grid.Row="3" Style="{StaticResource MetricLabel}" Text="Inclinação"/>
+            <TextBlock Grid.Row="3" Style="{StaticResource MetricLabel}" Text="Tendência térmica"/>
             <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisSlope}"/>
             <TextBlock Grid.Row="4" Style="{StaticResource MetricLabel}" Text="Média recente"/>
             <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisAverage}"/>
-            <TextBlock Grid.Row="5" Style="{StaticResource MetricLabel}" Text="Até atenção"/>
-            <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisToWarning}"/>
-            <TextBlock Grid.Row="6" Style="{StaticResource MetricLabel}" Text="Até crítico"/>
-            <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisToCritical}"/>
-            <TextBlock Grid.Row="7" Style="{StaticResource MetricLabel}" Text="Aquecimento persistente"/>
-            <TextBlock Grid.Row="7" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisPersistent}"/>
+            <TextBlock Grid.Row="5" Style="{StaticResource MetricLabel}" Text="Aquecimento persistente"/>
+            <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisPersistent}"/>
+        </Grid>
+        <Grid Visibility="{Binding AnalysisMarginsVisibility}" Margin="0,3,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Style="{StaticResource MetricLabel}" Text="Margem até alerta"/>
+            <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisToWarning}"/>
+            <TextBlock Grid.Row="1" Style="{StaticResource MetricLabel}" Text="Margem até temperatura crítica"/>
+            <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource MetricValue}" Text="{Binding AnalysisToCritical}"/>
         </Grid>
     </StackPanel>
 </UserControl>
