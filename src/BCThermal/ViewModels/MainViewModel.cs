@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Windows.Media;
+using System.Windows.Threading;
 using BCThermal.Core.Models;
 using BCThermal.Core.Services;
 using BCThermal.Services;
@@ -10,11 +10,23 @@ namespace BCThermal.ViewModels;
 
 public sealed class MainViewModel : INotifyPropertyChanged
 {
+    private static readonly Brush StableAccent = FrozenBrush(65, 220, 151);
+    private static readonly Brush WarningAccent = FrozenBrush(255, 199, 87);
+    private static readonly Brush CriticalAccent = FrozenBrush(255, 101, 113);
+    private static readonly Brush UnavailableAccent = FrozenBrush(145, 159, 179);
+    private static readonly Brush StableSurface = FrozenBrush(16, 49, 44);
+    private static readonly Brush WarningSurface = FrozenBrush(52, 42, 25);
+    private static readonly Brush CriticalSurface = FrozenBrush(57, 30, 39);
+    private static readonly Brush UnavailableSurface = FrozenBrush(29, 39, 53);
     private readonly SettingsStore _store;
     private readonly SnmpCollector _snmp = new();
     private readonly SimulationCollector _simulation = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly SemaphoreSlim _readGate = new(1, 1);
+    private readonly DispatcherTimer _elapsedTimer = new(DispatcherPriority.Background)
+    {
+        Interval = TimeSpan.FromSeconds(1)
+    };
     private ThermalSnapshot? _snapshot;
     private DateTimeOffset? _lastSuccess;
     private Task? _loop;
@@ -31,6 +43,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Settings = store.Load();
         Community = store.LoadCommunity();
         if (ThermalRules.Validate(Settings).Count > 0) Settings = new AppSettings();
+        _elapsedTimer.Tick += (_, _) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ElapsedSinceSuccess)));
     }
 
     public string DeviceName => Settings.SimulationEnabled ? "CCR1072 · SIMULAÇÃO" : $"CCR1072 · {Settings.DeviceAddress}";
@@ -40,14 +53,44 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string CpuTemperature => Format(_snapshot?.Cpu.Celsius);
     public string Board2Temperature => Format(_snapshot?.Board2.Celsius);
     public string StatusText => ThermalRules.Description(ThermalRules.Evaluate(_snapshot, Settings));
+    public string StatusLabel => ThermalRules.Evaluate(_snapshot, Settings) switch
+    {
+        ThermalLevel.Stable => "ESTÁVEL",
+        ThermalLevel.Warning => "ATENÇÃO",
+        ThermalLevel.Critical => "CRÍTICO",
+        _ => "INDISPONÍVEL"
+    };
     public Brush StatusBrush => ThermalRules.Evaluate(_snapshot, Settings) switch
     {
-        ThermalLevel.Stable => new SolidColorBrush(Color.FromRgb(65, 220, 151)),
-        ThermalLevel.Warning => new SolidColorBrush(Color.FromRgb(255, 199, 87)),
-        ThermalLevel.Critical => new SolidColorBrush(Color.FromRgb(255, 101, 113)),
-        _ => new SolidColorBrush(Color.FromRgb(145, 159, 179))
+        ThermalLevel.Stable => StableAccent,
+        ThermalLevel.Warning => WarningAccent,
+        ThermalLevel.Critical => CriticalAccent,
+        _ => UnavailableAccent
+    };
+    public Brush StatusSurfaceBrush => ThermalRules.Evaluate(_snapshot, Settings) switch
+    {
+        ThermalLevel.Stable => StableSurface,
+        ThermalLevel.Warning => WarningSurface,
+        ThermalLevel.Critical => CriticalSurface,
+        _ => UnavailableSurface
     };
     public string LastUpdate => _lastSuccess is null ? "Sem leitura válida" : $"Atualizado às {_lastSuccess:HH:mm:ss}";
+    public string ElapsedSinceSuccess
+    {
+        get
+        {
+            if (_lastSuccess is null) return "Sem leitura válida";
+            var elapsed = DateTimeOffset.Now - _lastSuccess.Value;
+            if (elapsed < TimeSpan.FromSeconds(2)) return "Última leitura: agora";
+            if (elapsed < TimeSpan.FromMinutes(1)) return $"Última leitura: há {(int)elapsed.TotalSeconds} s";
+            if (elapsed < TimeSpan.FromHours(1)) return $"Última leitura: há {(int)elapsed.TotalMinutes} min";
+            if (elapsed < TimeSpan.FromDays(1)) return $"Última leitura: há {(int)elapsed.TotalHours} h";
+            return $"Última leitura: há {(int)elapsed.TotalDays} d";
+        }
+    }
+    public string PollIntervalText => $"{Settings.PollSeconds} s";
+    public string WarningLimitText => Format(Settings.WarningCelsius);
+    public string CriticalLimitText => Format(Settings.CriticalCelsius);
     public string Detail => _detail;
     public bool AlwaysOnTop => Settings.AlwaysOnTop;
     public string Diagnostics
@@ -62,7 +105,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private static string Format(double? value) => value is null ? "—" : value.Value.ToString("0.#", CultureInfo.GetCultureInfo("pt-BR")) + " °C";
 
-    public void Start() => _loop = RunAsync(_stop.Token);
+    private static Brush FrozenBrush(byte red, byte green, byte blue)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(red, green, blue));
+        brush.Freeze();
+        return brush;
+    }
+
+    public void Start()
+    {
+        _elapsedTimer.Start();
+        _loop = RunAsync(_stop.Token);
+    }
 
     private async Task RunAsync(CancellationToken token)
     {
@@ -133,13 +187,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void Refresh()
     {
         foreach (var name in new[] { nameof(DeviceName), nameof(Mode), nameof(Connection), nameof(BoardTemperature),
-                     nameof(CpuTemperature), nameof(Board2Temperature), nameof(StatusText), nameof(StatusBrush),
-                     nameof(LastUpdate), nameof(Detail), nameof(Diagnostics), nameof(AlwaysOnTop) })
+                     nameof(CpuTemperature), nameof(Board2Temperature), nameof(StatusText), nameof(StatusLabel),
+                     nameof(StatusBrush), nameof(StatusSurfaceBrush), nameof(LastUpdate), nameof(ElapsedSinceSuccess),
+                     nameof(PollIntervalText), nameof(WarningLimitText), nameof(CriticalLimitText),
+                     nameof(Detail), nameof(Diagnostics), nameof(AlwaysOnTop) })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
 
     public async Task StopAsync()
     {
+        _elapsedTimer.Stop();
         _stop.Cancel();
         try { if (_loop is not null) await _loop; } catch (OperationCanceledException) { }
         _stop.Dispose();
