@@ -1,5 +1,7 @@
 # BC Monitoramento
 
+**Desenvolvimento 1.0.2:** gráficos e estatísticas refinados, com diagnóstico SNMP sanitizado. A versão 1.0.1 permanece a última Release publicada até a aprovação visual da 1.0.2.
+
 Monitor térmico de infraestrutura para Windows. A versão **1.0.1** é uma **pré-release**. A coleta SNMP real e as escalas do CCR1072 foram confirmadas pelo operador; os novos gráficos, modo barra, bandeja e atualizador ainda precisam ser validados no Windows Server 2022 do provedor.
 
 ## Funcionalidades

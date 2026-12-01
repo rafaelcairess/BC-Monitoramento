@@ -1,20 +1,32 @@
-# Investigação da regressão SNMP 1.0.2
+# BC Monitoramento 1.0.2 — progresso e validação local
 
-- A falha inicial da 1.0.1 foi temporária. O operador confirmou comunicação restabelecida e temperaturas iguais às da 1.0.0 em teste curto. A causa anterior ainda não foi identificada.
-- Coletor, OIDs, armazenamento da comunidade e SharpSnmpLib não mudaram entre as tags.
-- Agente UDP local recebeu GET SNMPv2c e devolveu três leituras válidas. O mesmo coletor passou na publicação em pasta, EXE único e EXE único ao lado das DLLs 1.0.0. Isso não reproduz o ambiente do servidor nem comprova a causa.
-- O diagnóstico local agora mostra etapa, duração em ms, cadeia de tipos de exceção, código do socket quando houver e runtime. Mensagens de exceção e pacotes não são registrados para evitar vazamento da comunidade e de dados de infraestrutura.
-- Pendente: validar o diagnóstico sanitizado no servidor se a falha voltar. A 1.0.2 não deve ser apresentada como correção da falha temporária sem evidência da causa.
-- EXE diagnóstico 1.0.2 gerado localmente em `publish/diagnostic-1.0.2/BCThermal.exe` (SHA-256 `B5104ACA5D0860DC9599DACFFDA4FF3015E4D6AE708130683E3B7F801C272ABD`). Ainda não foi testado no servidor nem publicado.
+## Estado
 
-## Gráficos 1.0.2 em andamento
+- Branch `work/1.0.2`. Candidata local; nenhuma tag ou Release 1.0.2 foi publicada. A aprovação visual do operador é necessária antes da publicação.
+- A 1.0.1 voltou a funcionar no provedor. A causa da falha SNMP temporária continua desconhecida; o mecanismo de comunicação e os OIDs não foram alterados. Nenhuma ação foi feita no servidor ou MikroTik.
 
-- Documentação oficial LiveCharts2 2.2.0 consultada para eixo, marcadores, suavização e zoom; a versão da biblioteca permanece inalterada.
-- Série expandida sem marcadores em trechos contínuos, com traço de 1,7 DIP e marcador em amostra isolada.
-- Compacto com graduações intermediárias, horário intermediário quando couber, última temperatura e tooltip com sensor/data.
-- Cobertura agrupa coletas quase simultâneas por intervalo esperado para não inflar percentual quando duas instâncias gravaram no mesmo período.
-- Redução conserva extremos, primeiro e último ponto, e mantém segmentos separados. Quando lacunas demais excedem o orçamento visual, segmentos são omitidos sem conectar trechos indisponíveis.
-- 44 testes automatizados passaram; LayoutQa executou. Ainda faltam refinamentos do dashboard, estatísticas, validação visual detalhada, ensaio do pacote final e teste do atualizador. Nenhuma Release 1.0.2 foi criada.
-- O operador confirmou que a 1.0.1 voltou a operar. O dashboard 960×720 foi compactado para mostrar histórico, análise, ventoinhas e energia sem rolagem na captura local; 640×480 continua com rolagem.
-- Estatísticas agora apresentam mínima, média, máxima e última leitura histórica. Cobertura separa registros esperados, armazenados, válidos e indisponíveis; uma única amostra não produz 100% de cobertura.
-- Após esses ajustes, 44 testes passaram e LayoutQa executou. Permanecem a verificação do pacote final e a prova SNMP do aplicativo publicado; a pre-release ainda não foi criada.
+## Gráficos e dashboard
+
+- Legenda identifica Placa 1, CPU e Placa 2 (quando selecionadas), alerta e crítico da Placa 1 com temperatura e cor correspondentes. Os eixos indicam °C e horários/datas conforme o período.
+- O compacto apresenta escala, horários, limites, extremos e tooltip. O expandido apresenta mínima, média, máxima, última leitura histórica, cobertura, registros esperados, válidos e indisponíveis, trechos e maior intervalo sem registro.
+- A cobertura agrupa coletas quase simultâneas pelo intervalo esperado e evita indicar 100% com uma única amostra. A redução de pontos conserva extremos, primeira e última amostra e não une segmentos separados por lacunas.
+- No LayoutQa, o dashboard expandido em 960 × 720 mostrou gráfico, análise, quatro ventoinhas e energia sem rolagem. O tamanho 640 × 480 usa rolagem. Capturas de 15 min, 1 h, 6 h, 24 h e 7 d, tamanhos 640 × 480, 960 × 720 e 1200 × 800, DPI 100%, 125% e 150%, além dos modos compacto e barra, foram geradas em `tools/LayoutQa/bin/Release/net10.0-windows10.0.19041.0/results/`.
+
+## Diagnóstico e ensaios
+
+- O diagnóstico SNMP sanitizado registra etapa, duração em milissegundos, tipos da cadeia de exceções, código de erro do socket quando houver e runtime; não registra comunidade, mensagens de exceção nem pacotes.
+- 44 testes automatizados passaram em Release. LayoutQa passou, incluindo estados desconectado, alerta, crítico, múltiplos tamanhos, reinicialização e modos de janela.
+- O executável autocontido, single-file, realizou GET/RESPONSE SNMPv2c real contra agente UDP local e recebeu três leituras válidas. O teste passou na pasta de publicação, em pasta limpa e em pasta com DLLs antigas da 1.0.0.
+- Atualização local da 1.0.1 em execução para 1.0.2 passou. Falha de inicialização simulada acionou rollback; configurações e arquivo de histórico de teste conservaram seus hashes. O script do atualizador passou na verificação estática. O ensaio não substitui teste no Windows Server 2022.
+- O ZIP contém somente `BCThermal.exe`, `Atualizar-BC.ps1` e `LEIA-ME.txt`. Dados locais, logs e credenciais não integram o pacote.
+
+## Artefatos locais
+
+- EXE: `publish/1.0.2-win-x64/BCThermal.exe`.
+- ZIP: `dist/BC-Monitoramento-1.0.2-win-x64.zip`.
+- SHA-256 do ZIP: `CF18944CB037DAB46B821AC198E5BE356D3817E65337063D6EFD81EEB98D2C82` (também em `dist/BC-Monitoramento-1.0.2-win-x64.zip.sha256`).
+
+## Limites da validação
+
+- A comunicação SNMP real, a escala dos sensores, o diagnóstico e a atualização ainda precisam de validação no servidor do provedor. Os testes com agente UDP local não reproduzem firewall, conta Windows ou rede de produção.
+- A captura de 7 dias usa histórico simulado e esparso para verificar escala e lacunas; ainda é necessária observação com histórico real contínuo.

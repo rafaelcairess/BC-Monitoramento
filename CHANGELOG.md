@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.0.2 — candidata a pré-release
+
+- Gráficos com linhas finas, escalas e legendas de sensores e limites da Placa 1; o compacto mostra graduações e horário intermediário quando há espaço.
+- Estatísticas do período selecionado e cobertura com deduplicação de coletas próximas, indicação de leituras indisponíveis e aviso de amostra insuficiente.
+- Redução visual preserva extremos, primeira e última leitura e lacunas; o dashboard 960 × 720 acomoda ventoinhas e energia na captura local.
+- Diagnóstico SNMP sanitizado informa etapa, duração em milissegundos, causas internas e código de socket. A comunicação da 1.0.1 voltou a funcionar; a causa da falha temporária permanece desconhecida.
+
 ## 1.0.1 — 01/12/2026 (pré-release)
 
 - Gráfico compacto com escala térmica e tempo proporcionais, horários, limites, extremos e tooltip. Gráfico expandido com estatísticas, cobertura e indicação de lacunas.

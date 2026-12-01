@@ -1,11 +1,11 @@
-BC Monitoramento 1.0.1 - Windows x64
+BC Monitoramento 1.0.2 - Windows x64
 
 Extraia o ZIP em uma pasta estavel e execute BCThermal.exe. O executavel e
 autocontido e nao requer DLLs adicionais ou instalacao do SDK .NET.
 
 Os dados e a comunidade SNMP protegida ficam em %LOCALAPPDATA%\BCThermal.
 Para atualizar uma instalacao existente, execute Atualizar-BC.ps1 com a mesma
-conta Windows. Esta versao e uma pre-release; selecione -Version 1.0.1 ou
+conta Windows. Esta versao e uma pre-release; selecione -Version 1.0.2 ou
 -IncludePrerelease. Consulte docs/atualizador.md no repositorio GitHub.
 
 O aplicativo consulta o equipamento somente por SNMP GET. Valide os novos

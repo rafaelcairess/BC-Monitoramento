@@ -130,6 +130,14 @@ internal static class Program
                 Capture(window, Path.Combine(output, "expanded-optional-series.png"));
                 ((CheckBox)chart.FindName("CpuCheck")!).IsChecked = false;
                 ((CheckBox)chart.FindName("Board2Check")!).IsChecked = false;
+                foreach (var (buttonName, label) in new[] { ("Range60", "1h"), ("Range360", "6h"), ("Range1440", "24h"), ("Range10080", "7d") })
+                {
+                    ((Button)chart.FindName(buttonName)!).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Wait(180);
+                    Capture(window, Path.Combine(output, $"expanded-960x720-{label}.png"));
+                }
+                ((Button)chart.FindName("Range15")!).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Wait(180);
                 Capture(window, Path.Combine(output, "expanded-960x720-125dpi.png"), 120);
                 Capture(window, Path.Combine(output, "expanded-960x720-150dpi.png"), 144);
                 var model = Field<MainViewModel>(window, "_viewModel");

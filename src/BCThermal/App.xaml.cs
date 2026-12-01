@@ -5,6 +5,8 @@ using System.Security.Principal;
 using System.Text;
 using System.Windows;
 using BCThermal.Services;
+using BCThermal.Core.Models;
+using BCThermal.Core.Services;
 
 namespace BCThermal;
 
@@ -21,6 +23,13 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args is ["--snmp-wire-qa", var portText, var probeCommunity] &&
+            int.TryParse(portText, out var probePort) && probePort is > 0 and <= 65535 &&
+            !string.IsNullOrWhiteSpace(probeCommunity))
+        {
+            _ = RunWireProbeAsync(probePort, probeCommunity);
+            return;
+        }
         var name = @"Local\" + InstancePipeName;
         try { _instanceMutex = new Mutex(true, name, out var created); if (!created) { NotifyExisting(); Shutdown(); return; } }
         catch (UnauthorizedAccessException)
@@ -45,6 +54,21 @@ public partial class App : Application
             MessageBox.Show("Não foi possível iniciar o BC Monitoramento. Verifique a instalação e as configurações locais. " +
                 "Detalhes foram registrados em %LOCALAPPDATA%\\BCThermal.",
                 "BC Monitoramento", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    private async Task RunWireProbeAsync(int port, string community)
+    {
+        try
+        {
+            var settings = new AppSettings { DeviceAddress = "127.0.0.1", SnmpPort = port, TimeoutMilliseconds = 3000 };
+            var reading = await new SnmpCollector().ReadAsync(settings, community, CancellationToken.None);
+            Shutdown(reading.Board1.Celsius == 30 && reading.Cpu.Celsius == 30 && reading.Board2.Celsius == 30 ? 0 : 2);
+        }
+        catch (Exception ex)
+        {
+            LocalLog.Error("Falha no teste SNMP local", ex);
             Shutdown(1);
         }
     }

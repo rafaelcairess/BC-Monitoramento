@@ -1,6 +1,7 @@
 ﻿param(
     [Parameter(Mandatory = $true)][string]$OldExecutable,
     [Parameter(Mandatory = $true)][string]$NewZip,
+    [string]$NewVersion = '1.0.1',
     [string]$OldZip,
     [switch]$StartOldApp
 )
@@ -18,9 +19,12 @@ try {
         Set-Content -LiteralPath (Join-Path $data 'settings.json') -Encoding UTF8
     $env:LOCALAPPDATA = Split-Path -Parent $data
     $dataHash = (Get-FileHash -LiteralPath (Join-Path $data 'settings.json') -Algorithm SHA256).Hash
+    $historyFile = Join-Path $data 'history.sqlite'
+    [IO.File]::WriteAllBytes($historyFile, [byte[]](1..64))
+    $historyHash = (Get-FileHash -LiteralPath $historyFile -Algorithm SHA256).Hash
     $zipHash = (Get-FileHash -LiteralPath $NewZip -Algorithm SHA256).Hash.ToLowerInvariant()
     $oldVersion = (Get-Item -LiteralPath $OldExecutable).VersionInfo.ProductVersion
-    if ($oldVersion -ne '1.0.0') { throw 'O executável anterior do teste deve ser 1.0.0.' }
+    if ([version]$oldVersion -ge [version]$NewVersion) { throw 'A versão anterior deve ser menor que a nova.' }
 
     foreach ($scenario in @('success', 'rollback')) {
         $install = Join-Path $scratch "install-$scenario"
@@ -32,19 +36,19 @@ try {
             $oldProcess = Start-Process -FilePath (Join-Path $install 'BCThermal.exe') -WorkingDirectory $install -PassThru
             Start-Sleep -Seconds 3
             $oldProcess.Refresh()
-            if ($oldProcess.HasExited) { throw 'Versão 1.0.0 de teste não iniciou.' }
+            if ($oldProcess.HasExited) { throw 'Versão anterior de teste não iniciou.' }
         }
         $override = @'
 function Get-Release {
     return [pscustomobject]@{
-        Number = [version]'1.0.1'
-        Asset = [pscustomobject]@{ name = 'BC-Monitoramento-1.0.1-win-x64.zip'; browser_download_url = 'https://github.com/rafaelcairess/BC-Monitoramento/releases/download/v1.0.1/BC-Monitoramento-1.0.1-win-x64.zip' }
+        Number = [version]'__VERSION__'
+        Asset = [pscustomobject]@{ name = 'BC-Monitoramento-__VERSION__-win-x64.zip'; browser_download_url = 'https://github.com/rafaelcairess/BC-Monitoramento/releases/download/v__VERSION__/BC-Monitoramento-__VERSION__-win-x64.zip' }
         Sha256 = '__HASH__'
     }
 }
 function Download-OfficialAsset([string]$url, [string]$destination) { Copy-Item -LiteralPath '__ZIP__' -Destination $destination }
 '@
-        $override = $override.Replace('__HASH__', $zipHash).Replace('__ZIP__', $NewZip.Replace("'", "''"))
+        $override = $override.Replace('__HASH__', $zipHash).Replace('__ZIP__', $NewZip.Replace("'", "''")).Replace('__VERSION__', $NewVersion)
         if ($scenario -eq 'rollback') { $override += "`nfunction Start-Process { throw 'Falha simulada ao iniciar nova versão.' }`n" }
         $source = [IO.File]::ReadAllText((Join-Path $root 'Atualizar-BC.ps1'))
         $marker = '$workspace = $null'
@@ -55,7 +59,7 @@ function Download-OfficialAsset([string]$url, [string]$destination) { Copy-Item 
         $exitCode = $LASTEXITCODE
         $installedHash = (Get-FileHash -LiteralPath (Join-Path $install 'BCThermal.exe') -Algorithm SHA256).Hash
         if ($scenario -eq 'success') {
-            if ($exitCode -ne 0 -or (Get-Item -LiteralPath (Join-Path $install 'BCThermal.exe')).VersionInfo.ProductVersion -ne '1.0.1') {
+            if ($exitCode -ne 0 -or (Get-Item -LiteralPath (Join-Path $install 'BCThermal.exe')).VersionInfo.ProductVersion -ne $NewVersion) {
                 throw 'Atualização completa falhou.'
             }
             if ($StartOldApp) {
@@ -82,10 +86,18 @@ function Download-OfficialAsset([string]$url, [string]$destination) { Copy-Item 
         if ((Get-FileHash -LiteralPath (Join-Path $data 'settings.json') -Algorithm SHA256).Hash -ne $dataHash) {
             throw 'A atualização alterou dados locais.'
         }
+        if ((Get-FileHash -LiteralPath $historyFile -Algorithm SHA256).Hash -ne $historyHash) {
+            throw 'A atualização alterou o histórico.'
+        }
     }
     Write-Host 'Atualizador: substituição, inicialização, backup, rollback e preservação de dados verificados.'
 }
 finally {
     $env:LOCALAPPDATA = $originalLocalAppData
-    if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+    $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+    $scratchFull = [IO.Path]::GetFullPath($scratch)
+    if ($scratchFull.StartsWith($tempRoot + 'BC-updater-integration-', [StringComparison]::OrdinalIgnoreCase) -and
+        (Test-Path -LiteralPath $scratchFull)) {
+        Remove-Item -LiteralPath $scratchFull -Recurse -Force
+    }
 }

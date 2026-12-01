@@ -36,6 +36,8 @@ Usar Segoe UI. Cor semântica comunica estado em texto e marcas pequenas; não c
 
 ## Histórico e desempenho
 
+Na 1.0.2, as linhas contínuas do histórico expandido não exibem marcadores em cada amostra; pontos isolados mantêm marcador. A legenda identifica os limites configurados exclusivamente para Placa 1. A cobertura considera coletas por intervalo, sem inflar o percentual quando duas instâncias gravaram quase ao mesmo tempo.
+
 - O gráfico expandido usa LiveCharts2, mostra Placa 1 por padrão, permite CPU e Placa 2 e desenha os limites de atenção e crítico. Intervalos: 15 minutos, 1 hora, 6 horas, 24 horas e 7 dias. O compacto usa desenho WPF com escala mínima operacional de 25 a 45 °C e tempo proporcional nos últimos 15 minutos.
 - A densidade de rótulos do eixo horizontal acompanha a largura; horários curtos usam `HH:mm`, 24 horas incluem data e horário, e 7 dias mostram a data. Sem sequência suficiente, o gráfico apresenta uma mensagem em vez de uma linha constante artificial.
 - Séries são divididas onde há amostras ausentes ou pausas longas. A redução de pontos preserva extremos para manter a leitura em períodos longos.
