@@ -58,7 +58,7 @@
         <ScrollViewer x:Name="DashboardScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled" Margin="0,13,0,0">
             <Grid x:Name="ContentGrid" Margin="0,0,8,8">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.7*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 
                 <local:ThermalChartControl x:Name="ChartPanel" Grid.Row="0" Grid.Column="0" Height="270" Margin="0,0,13,13"/>

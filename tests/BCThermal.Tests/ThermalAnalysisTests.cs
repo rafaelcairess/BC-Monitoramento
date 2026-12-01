@@ -89,4 +89,39 @@ public sealed class ThermalAnalysisTests
         var result = new ThermalAnalysisService().Analyze(history, Snapshot(40), new AppSettings());
         Assert.Equal(AnalysisState.InsufficientData, result.State);
     }
+
+    [Fact]
+    public void RecentContiguousWindowCanBeAnalyzedAfterOlderGap()
+    {
+        var old = History(3, _ => 36).Select(row => row with { Timestamp = row.Timestamp.AddMinutes(-12) });
+        var recent = History(6, _ => 36);
+        var history = old.Concat(recent).ToArray();
+        var service = new ThermalAnalysisService();
+        service.Analyze(history, Snapshot(36), new AppSettings());
+        var result = service.Analyze(history, Snapshot(36), new AppSettings());
+        Assert.Equal(AnalysisState.Stable, result.State);
+        Assert.InRange(result.AnalyzedMinutes!.Value, 5.9, 6.1);
+        Assert.Null(result.Delta10Minutes);
+    }
+
+    [Fact]
+    public void SparseSixSamplesOverFiveMinutesDoNotProveStability()
+    {
+        var history = Enumerable.Range(0, 6).Select(index =>
+            new HistoryEntry(Now.AddMinutes(index - 5), 36, null, null,
+                null, null, null, null, null, ThermalLevel.Stable, false)).ToArray();
+        var result = new ThermalAnalysisService().Analyze(history, Snapshot(36), new AppSettings());
+        Assert.Equal(AnalysisState.InsufficientData, result.State);
+        Assert.Null(result.AnalyzedMinutes);
+    }
+
+    [Fact]
+    public void OneDegreeInFifteenMinutesIsNotProgressiveHeating()
+    {
+        var history = History(15, minute => 30 + minute / 15);
+        var service = new ThermalAnalysisService();
+        service.Analyze(history, Snapshot(31), new AppSettings());
+        var result = service.Analyze(history, Snapshot(31), new AppSettings());
+        Assert.Equal(AnalysisState.Stable, result.State);
+    }
 }

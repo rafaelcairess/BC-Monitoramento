@@ -3,21 +3,30 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <Style x:Key="MetricLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}"/>
             <Setter Property="Margin" Value="0,0,8,6"/>
         </Style>
         <Style x:Key="MetricValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="TextAlignment" Value="Right"/>
             <Setter Property="Margin" Value="0,0,0,6"/>
         </Style>
     </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="ANÁLISE TÉRMICA" Style="{StaticResource SectionHeading}"/>
-        <TextBlock Text="{Binding AnalysisSummary}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,7"/>
-        <TextBlock Text="{Binding AnalysisExplanation}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,11"/>
+        <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Text="ANÁLISE TÉRMICA" Style="{StaticResource SectionHeading}" Margin="0"/>
+            <TextBlock Grid.Column="1" Text="{Binding StatusLabel}" Foreground="{Binding StatusBrush}"
+                       FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
+        </Grid>
+        <TextBlock Text="{Binding AnalysisSummary}" FontSize="16" FontWeight="SemiBold"
+                   Foreground="{Binding AnalysisAccent}" TextWrapping="Wrap" Margin="0,0,0,7"/>
+        <TextBlock Text="{Binding AnalysisExplanation}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,5"/>
+        <TextBlock Text="{Binding AnalysisWindowText}" FontSize="11" FontWeight="SemiBold"
+                   Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,0,10"
+                   Visibility="{Binding AnalysisWindowVisibility}"/>
         <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,0,0,11"/>
         <Grid Visibility="{Binding AnalysisTrendVisibility}">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

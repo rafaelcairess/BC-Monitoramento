@@ -63,6 +63,17 @@ public sealed partial class MainViewModel
     public int HistoryMinutes => _historyMinutes;
     public string AnalysisSummary => _analysisResult?.Summary ?? "Coletando histórico para análise.";
     public string AnalysisExplanation => _analysisResult?.Explanation ?? "Aguardando amostras válidas.";
+    public string AnalysisWindowText => _analysisResult?.AnalyzedMinutes is double minutes
+        ? $"Janela analisada: {minutes.ToString("0.#", Pt)} min" : "";
+    public Visibility AnalysisWindowVisibility => _analysisResult?.AnalyzedMinutes is null
+        ? Visibility.Collapsed : Visibility.Visible;
+    public Brush AnalysisAccent => _analysisResult?.State switch
+    {
+        AnalysisState.CriticalTemperature => CriticalAccent,
+        AnalysisState.AbnormalHeating or AnalysisState.ProgressiveHeating => WarningAccent,
+        AnalysisState.Stable or AnalysisState.ThermalRecovery => StableAccent,
+        _ => UnavailableAccent
+    };
     public string AnalysisDelta5 => SignedUnit(_analysisResult?.Delta5Minutes, "°C");
     public string AnalysisDelta10 => SignedUnit(_analysisResult?.Delta10Minutes, "°C");
     public string AnalysisDelta15 => SignedUnit(_analysisResult?.Delta15Minutes, "°C");
@@ -381,6 +392,7 @@ public sealed partial class MainViewModel
     private void RefreshMonitoring()
     {
         foreach (var name in new[] { nameof(AnalysisSummary), nameof(AnalysisExplanation),
+            nameof(AnalysisWindowText), nameof(AnalysisWindowVisibility), nameof(AnalysisAccent),
             nameof(AnalysisDelta5), nameof(AnalysisDelta10), nameof(AnalysisDelta15), nameof(AnalysisSlope),
             nameof(AnalysisAverage), nameof(AnalysisToWarning), nameof(AnalysisToCritical), nameof(AnalysisPersistent),
             nameof(AnalysisTrendVisibility), nameof(AnalysisMarginsVisibility),

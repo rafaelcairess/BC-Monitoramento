@@ -20,7 +20,10 @@ public sealed record ThermalAnalysisResult(
     double? RecentAverage,
     double? DistanceToWarning,
     double? DistanceToCritical,
-    bool PersistentHeating);
+    bool PersistentHeating)
+{
+    public double? AnalyzedMinutes { get; init; }
+}
 
 public sealed class ThermalAnalysisService
 {
@@ -54,8 +57,14 @@ public sealed class ThermalAnalysisService
             return CommitImmediately(Create(AnalysisState.CriticalTemperature,
                 distanceWarning: warningDistance, distanceCritical: criticalDistance));
 
-        if (samples.Count < 6 || (samples[^1].Timestamp - samples[0].Timestamp).TotalMinutes < 5 ||
-            samples.Zip(samples.Skip(1), (a, b) => b.Timestamp - a.Timestamp).Any(gap => gap > TimeSpan.FromMinutes(2)))
+        var maxGap = TimeSpan.FromSeconds(Math.Max(120, settings.HistoryWriteSeconds * 2.5));
+        var startIndex = 0;
+        for (var index = 1; index < samples.Count; index++)
+            if (samples[index].Timestamp - samples[index - 1].Timestamp > maxGap) startIndex = index;
+        samples = samples.Skip(startIndex).ToList();
+        var spanMinutes = samples.Count == 0 ? 0 : (samples[^1].Timestamp - samples[0].Timestamp).TotalMinutes;
+        var expectedSamples = spanMinutes * 60 / settings.HistoryWriteSeconds + 1;
+        if (samples.Count < 6 || spanMinutes < 5 || samples.Count < expectedSamples * 0.7)
             return CommitImmediately(Create(AnalysisState.InsufficientData,
                 distanceWarning: warningDistance, distanceCritical: criticalDistance));
 
@@ -88,7 +97,8 @@ public sealed class ThermalAnalysisService
             ? AnalysisState.ThermalRecovery
             : delta15 >= settings.TrendAbnormalFifteenMinutes && persistent
                 ? AnalysisState.AbnormalHeating
-                : delta10 >= settings.TrendObserveTenMinutes && persistent
+                : (delta10 >= settings.TrendObserveTenMinutes ||
+                    delta10 is null && delta5 >= settings.TrendObserveTenMinutes / 2) && persistent
                     ? AnalysisState.ProgressiveHeating
                     : AnalysisState.Stable;
         if (candidate == _committed) { _pending = null; _pendingCount = 0; }
@@ -97,7 +107,7 @@ public sealed class ThermalAnalysisService
         if (_pendingCount >= 2) { _committed = candidate; _pending = null; _pendingCount = 0; }
 
         return Create(_committed, delta5, delta10, delta15, slope, average,
-            warningDistance, criticalDistance, persistent);
+            warningDistance, criticalDistance, persistent, spanMinutes);
     }
 
     private ThermalAnalysisResult CommitImmediately(ThermalAnalysisResult result)
@@ -111,7 +121,7 @@ public sealed class ThermalAnalysisService
     private static ThermalAnalysisResult Create(AnalysisState state,
         double? delta5 = null, double? delta10 = null, double? delta15 = null,
         double? slope = null, double? average = null, double? distanceWarning = null,
-        double? distanceCritical = null, bool persistent = false)
+        double? distanceCritical = null, bool persistent = false, double? analyzedMinutes = null)
     {
         var culture = CultureInfo.GetCultureInfo("pt-BR");
         string Number(double? value) => value?.ToString("+0.#;-0.#;0", culture) ?? "indisponível";
@@ -123,19 +133,21 @@ public sealed class ThermalAnalysisService
             AnalysisState.ProgressiveHeating => "Aquecimento progressivo detectado.",
             AnalysisState.ThermalRecovery => "Recuperação térmica.",
             AnalysisState.Stable => "Temperatura estável.",
-            _ => "Coletando histórico para análise."
+            _ => "Histórico insuficiente para análise."
         };
         var explanation = state switch
         {
             AnalysisState.NoCommunication => "A leitura atual está indisponível. A análise de tendência foi suspensa até a comunicação voltar.",
             AnalysisState.CriticalTemperature => "A Placa 1 atingiu o limite crítico configurado. É necessária inspeção física.",
             AnalysisState.AbnormalHeating => $"A Placa 1 subiu {Number(delta15)} °C em 15 minutos e o aumento persistiu nas amostras. Recomenda-se verificar a refrigeração.",
-            AnalysisState.ProgressiveHeating => $"A Placa 1 subiu {Number(delta10)} °C em 10 minutos com tendência persistente. Acompanhe a refrigeração.",
+            AnalysisState.ProgressiveHeating => delta10 is null
+                ? $"A Placa 1 subiu {Number(delta5)} °C em 5 minutos com tendência persistente. Acompanhe a refrigeração."
+                : $"A Placa 1 subiu {Number(delta10)} °C em 10 minutos com tendência persistente. Acompanhe a refrigeração.",
             AnalysisState.ThermalRecovery => "A Placa 1 voltou abaixo do limite de atenção após temperatura elevada e apresenta tendência de queda.",
             AnalysisState.Stable => "Não foi detectado aquecimento persistente na janela analisada.",
             _ => "São necessárias amostras válidas distribuídas por pelo menos cinco minutos para analisar a tendência."
         };
         return new(state, summary, explanation, delta5, delta10, delta15, slope, average,
-            distanceWarning, distanceCritical, persistent);
+            distanceWarning, distanceCritical, persistent) { AnalyzedMinutes = analyzedMinutes };
     }
 }

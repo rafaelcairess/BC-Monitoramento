@@ -22,7 +22,8 @@ Desenvolvimento iniciado em 01/12/2026. A versão 1.0.0 permanece publicada; nen
 - [x] Identificar os caminhos que podem atrasar coleta e gravação.
 - [x] Corrigir a escala e a proporcionalidade temporal do gráfico compacto; conferir capturas no LayoutQa.
 - [x] Melhorar horários, tooltips, estatísticas e visualização de lacunas do gráfico expandido; medir cobertura do trecho registrado.
-- [ ] Melhorar análise térmica e apresentação do equipamento.
+- [x] Evitar classificação estável com amostras esparsas; analisar trecho contínuo recente e informar a janela usada.
+- [ ] Melhorar apresentação do equipamento.
 - [ ] Implementar modo barra, bandeja e instância única.
 - [ ] Revisar erros, publicação em executável único e atualizador PowerShell.
 - [ ] Testar, documentar, auditar e publicar a pre-release 1.0.1.
