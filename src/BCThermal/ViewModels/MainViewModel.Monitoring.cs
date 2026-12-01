@@ -318,8 +318,9 @@ public sealed partial class MainViewModel
     private void RebuildChart()
     {
         var series = new List<ISeries>();
+        var chartBudget = Math.Clamp((int)(_chartWidth * 1.5), 120, 1500);
         var boardSegments = HistorySeriesBuilder.Segments(_chartRows, row => row.Board1,
-            TimeSpan.FromSeconds(Settings.HistoryWriteSeconds));
+            TimeSpan.FromSeconds(Settings.HistoryWriteSeconds), chartBudget);
         _hasChartData = boardSegments.Any(segment => segment.Count > 0);
         HistoryDataMessage = _chartRows.Count == 0 ? "Aguardando registros neste período." :
             _hasChartData ? "" : "Sem leituras válidas da Placa 1 neste período.";
@@ -353,13 +354,14 @@ public sealed partial class MainViewModel
 
     private void AddSeries(List<ISeries> series, string name, Func<HistoryEntry, double?> selector, SKColor color)
     {
-        var segments = HistorySeriesBuilder.Segments(_chartRows, selector, TimeSpan.FromSeconds(Settings.HistoryWriteSeconds));
+        var segments = HistorySeriesBuilder.Segments(_chartRows, selector, TimeSpan.FromSeconds(Settings.HistoryWriteSeconds),
+            Math.Clamp((int)(_chartWidth * 1.5), 120, 1500));
         for (var index = 0; index < segments.Count; index++)
             series.Add(new LineSeries<ObservablePoint>
             {
                 Name = index == 0 ? name : $"{name} (continuação)",
                 Values = segments[index].Select(point => new ObservablePoint((point.Timestamp - _chartStart).TotalMinutes, point.Value)).ToArray(),
-                Stroke = new SolidColorPaint(color, 2), Fill = null, GeometrySize = segments[index].Count == 1 ? 5 : 3,
+                Stroke = new SolidColorPaint(color, 1.7f), Fill = null, GeometrySize = segments[index].Count == 1 ? 5 : 0,
                 LineSmoothness = 0,
                 XToolTipLabelFormatter = point => _chartStart.AddMinutes(point.Coordinate.SecondaryValue)
                     .LocalDateTime.ToString("dd/MM HH:mm:ss", Pt),

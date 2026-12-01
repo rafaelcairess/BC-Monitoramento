@@ -16,7 +16,11 @@ public static class HistoryCoverageService
     {
         if (rows.Count == 0 || expectedInterval <= TimeSpan.Zero)
             return new HistoryCoverage(0, 0, 0, TimeSpan.Zero, null, null);
-        var ordered = rows.OrderBy(row => row.Timestamp).ToArray();
+        var firstTime = rows.Min(row => row.Timestamp);
+        var ordered = rows.OrderBy(row => row.Timestamp)
+            .GroupBy(row => (long)Math.Round((row.Timestamp - firstTime).TotalMilliseconds / expectedInterval.TotalMilliseconds,
+                MidpointRounding.AwayFromZero))
+            .Select(group => group.FirstOrDefault(row => row.Board1 is double value && double.IsFinite(value)) ?? group.First()).ToArray();
         var largestGap = TimeSpan.Zero;
         for (var index = 1; index < ordered.Length; index++)
         {

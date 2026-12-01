@@ -86,11 +86,13 @@ public sealed class CompactHistoryPlot : FrameworkElement
             DrawLabel(drawing, $"mín {minimum.ToString("0.#", Pt)}° · máx {maximum.ToString("0.#", Pt)}°",
                 right, 0, secondary, 9, true);
         }
-        foreach (var level in new[] { bounds.Minimum, bounds.Maximum })
+        var verticalSteps = height >= 125 ? 4 : height >= 100 ? 2 : 1;
+        for (var tick = 0; tick <= verticalSteps; tick++)
         {
+            var level = bounds.Minimum + (bounds.Maximum - bounds.Minimum) * tick / verticalSteps;
             var y = Y(level);
-            drawing.DrawLine(new Pen(border, 0.6), new Point(LeftInset, y), new Point(right, y));
-            DrawLabel(drawing, $"{level.ToString("0", Pt)}°", 0, y - 7, secondary, 9);
+            drawing.DrawLine(new Pen(border, tick == 0 || tick == verticalSteps ? 0.6 : 0.35), new Point(LeftInset, y), new Point(right, y));
+            DrawLabel(drawing, $"{level.ToString("0", Pt)}°", 0, Math.Clamp(y - 7, top - 8, bottom - 8), secondary, 9);
         }
         if (bottom - top >= 38)
         {
@@ -99,6 +101,9 @@ public sealed class CompactHistoryPlot : FrameworkElement
         }
         DrawLabel(drawing, start.LocalDateTime.ToString("HH:mm", Pt), LeftInset, bottom + 3, secondary, 9);
         DrawLabel(drawing, end.LocalDateTime.ToString("HH:mm", Pt), right, bottom + 3, secondary, 9, true);
+        if (width >= 310)
+            DrawLabel(drawing, start.AddMinutes(7.5).LocalDateTime.ToString("HH:mm", Pt), (LeftInset + right) / 2,
+                bottom + 3, secondary, 9, centered: true);
 
         if (visible.Length == 0)
         {
@@ -116,6 +121,12 @@ public sealed class CompactHistoryPlot : FrameworkElement
                     new Point(X(points[index].Timestamp), Y(points[index].Value)));
             if (points.Length == 1)
                 drawing.DrawEllipse(normal, null, new Point(X(points[0].Timestamp), Y(points[0].Value)), 2, 2);
+        }
+        if (width >= 285 && visible.Length > 0)
+        {
+            var last = visible[^1];
+            DrawLabel(drawing, last.Value.ToString("0.#", Pt) + "°", Math.Min(X(last.Timestamp) + 5, right),
+                Math.Max(top, Y(last.Value) - 14), normal, 9, rightAligned: X(last.Timestamp) > right - 34);
         }
     }
 
@@ -138,7 +149,7 @@ public sealed class CompactHistoryPlot : FrameworkElement
         var x = LeftInset + CompactChartScale.TimePosition(nearest.Timestamp, start, end) *
             (ActualWidth - RightInset - LeftInset);
         ToolTip = Math.Abs(x - point.X) <= 10
-            ? $"{nearest.Timestamp.LocalDateTime:dd/MM HH:mm:ss} · {nearest.Value.ToString("0.#", Pt)} °C"
+            ? $"Placa 1 · {nearest.Timestamp.LocalDateTime:dd/MM/yyyy HH:mm:ss} · {nearest.Value.ToString("0.#", Pt)} °C"
             : null;
     }
 

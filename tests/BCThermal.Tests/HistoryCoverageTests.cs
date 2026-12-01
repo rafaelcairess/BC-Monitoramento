@@ -42,4 +42,29 @@ public sealed class HistoryCoverageTests
     {
         Assert.Null(HistoryCoverageService.Calculate([], TimeSpan.FromSeconds(30)).Percent);
     }
+
+    [Fact]
+    public void ConcurrentInstancesDoNotInflateCoverage()
+    {
+        var start = DateTimeOffset.Parse("2026-12-01T00:00:00Z");
+        var rows = new[] { Row(start, 30), Row(start.AddSeconds(2), 31),
+            Row(start.AddSeconds(30), 30), Row(start.AddSeconds(32), 31) };
+        var coverage = HistoryCoverageService.Calculate(rows, TimeSpan.FromSeconds(30));
+        Assert.Equal(2, coverage.RecordedSamples);
+        Assert.Equal(2, coverage.ValidBoardSamples);
+        Assert.Equal(2, coverage.ExpectedSamples);
+    }
+
+    [Fact]
+    public void ReductionPreservesPeakEndpointsAndEveryGap()
+    {
+        var start = DateTimeOffset.Parse("2026-12-01T00:00:00Z");
+        var rows = Enumerable.Range(0, 100).Select(index => Row(start.AddSeconds(index * 30), index == 48 ? 45 : 30d))
+            .Concat([Row(start.AddMinutes(60), 31), Row(start.AddMinutes(75), 32)]).ToArray();
+        var segments = HistorySeriesBuilder.Segments(rows, row => row.Board1, TimeSpan.FromSeconds(30), 20);
+        Assert.Equal(3, segments.Count);
+        Assert.Equal(start, segments[0][0].Timestamp);
+        Assert.Contains(segments[0], point => point.Value == 45);
+        Assert.Equal(start.AddSeconds(99 * 30), segments[0][^1].Timestamp);
+    }
 }
