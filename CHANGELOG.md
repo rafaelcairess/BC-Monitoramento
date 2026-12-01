@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 1.0.1 — 01/12/2026 (pré-release)
+
+- Gráfico compacto com escala térmica e tempo proporcionais, horários, limites, extremos e tooltip. Gráfico expandido com estatísticas, cobertura e indicação de lacunas.
+- Coleta e gravação de histórico com tentativas de recuperação e diagnóstico de atrasos; análise térmica limitada a amostras recentes e suficientemente contínuas.
+- Foto do CCR1072 ampliada, modo barra, integração com a bandeja e instância única com restauração da janela.
+- Publicação Windows x64 em um executável autocontido e atualizador PowerShell com validação SHA-256, backup e rollback.
+- Escalas padrão de CPU, Placa 1 e Placa 2 ajustadas para divisor 1 em instalações novas, conforme observação no CCR1072. Configurações existentes permanecem preservadas.
+
+**Estado:** os novos comportamentos ainda exigem validação no Windows Server 2022 do provedor. A causa da lacuna observada entre 00h04 e 00h17 não foi confirmada sem registros do servidor.
+
 ## 1.0.0 — 30/11/2026
 
 - Identificação real por SNMP (`sysName`), com modelo e versão do RouterOS quando retornados pelo equipamento.

@@ -9,6 +9,10 @@
 
 O ícone `app.ico` foi criado para o BC Monitoramento, sem logotipo ou símbolo da MikroTik. O PNG de origem está em `src/BCThermal/Assets/app-icon-source.png`.
 
+## Escalas observadas no CCR1072
+
+No equipamento com RouterOS 6.49.21 long-term descrito pelo operador, os divisores confirmados em operação foram: CPU, Placa 1, Placa 2 e quatro ventoinhas **1**; consumo, tensão e corrente **10**. Os valores observados foram Placa 1 de 30 a 39 °C, CPU de 43 a 49 °C, Placa 2 de 28 a 36 °C, ventoinhas de 5.600 a 7.300 RPM e consumo de 63 a 65 W. São referências daquela instalação, não limites universais. Fonte 2 em 0 V e 0 A não indica defeito por si só. A versão 1.0.1 usa os divisores térmicos validados como padrão de novas instalações e preserva os divisores já salvos em `settings.json`.
+
 ## OIDs de identificação
 
 | Campo | OID consultado por SNMP GET | Fonte |

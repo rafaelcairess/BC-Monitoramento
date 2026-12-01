@@ -19,15 +19,16 @@ Interface de operação para NOC: densa o suficiente para permanecer ao lado de 
 
 Usar Segoe UI. Cor semântica comunica estado em texto e marcas pequenas; não colore fundos grandes. Temperatura da Placa 1 usa o maior peso tipográfico. Cantos, quando necessários, usam raio de 4 a 6 unidades. Espaçamento preferido: 4, 8, 12 e 16 unidades. Recursos comuns ficam em `src/BCThermal/Resources/Theme.xaml`.
 
-## Arquitetura dos dois modos
+## Arquitetura dos três modos
 
-- `CompactMonitorView` e `ExpandedDashboardView` são controles distintos na mesma janela. Ambos herdam o mesmo `MainViewModel`; a troca não cria outra janela nem reinicia coleta SNMP, SQLite ou análise.
+- `BarMonitorView`, `CompactMonitorView` e `ExpandedDashboardView` são controles distintos na mesma janela. Eles compartilham o mesmo `MainViewModel`; a troca não cria outra janela nem reinicia coleta SNMP, SQLite ou análise.
+- O modo barra usa cerca de **420 × 40 DIPs** por padrão, permite ajuste de largura e mostra nome, Placa 1, estado, conexão e acesso ao modo anterior. Duplo clique na legenda alterna entre barra e modo anterior.
 - A janela abre no modo compacto em **300 × 240 DIPs**, com mínimo **240 × 200**. Há uma composição horizontal para janelas largas e baixas. Temperatura, estado, comunicação, CPU, Placa 2, última leitura, simulação e controles permanecem visíveis no mínimo. Resumo e sparkline aparecem quando a altura comporta esses elementos. Não há rolagem no modo compacto.
 - O painel expandido abre em **960 × 720 DIPs**, com mínimo **640 × 480**. O cabeçalho mostra a identidade `sysName`, modelo e versão do RouterOS somente quando disponíveis. A foto oficial local é decorativa e não identifica o equipamento conectado. Limites e intervalos permanecem nas configurações. As três temperaturas ficam no topo; gráfico e análise ocupam colunas de proporção aproximada 2:1. Ventilação e energia ficam abaixo. `Recolher` permanece fora da área rolável.
 - O diagnóstico técnico completo fica em **Configurações → Diagnóstico SNMP**, com relatório copiável sem credenciais. O dashboard não contém outra área de diagnóstico nem barras de rolagem aninhadas.
 - Entre 640 e 799 DIPs, o gráfico passa a ocupar a largura disponível; análise e energia ficam lado a lado, seguidas pelas quatro ventoinhas. A rolagem vertical aparece apenas quando o conteúdo não cabe na área restante.
 - Áreas de conteúdo usam linhas `Auto`; a região de investigação usa o espaço restante. O gráfico cresce com a altura do painel dentro de limites próprios. Não se usa `Viewbox` para adaptar a interface inteira.
-- O nome **BC Monitoramento** aparece apenas na barra de título nativa. O DWM recebe a preferência de legenda escura quando suportada.
+- O nome **BC Monitoramento** aparece na legenda nativa dos modos compacto e expandido e no modo barra personalizado. O DWM recebe a preferência de legenda escura quando suportada.
 
 ## Posição e redimensionamento
 
@@ -35,10 +36,11 @@ Usar Segoe UI. Cor semântica comunica estado em texto e marcas pequenas; não c
 
 ## Histórico e desempenho
 
-- O gráfico usa LiveCharts2, mostra Placa 1 por padrão, permite CPU e Placa 2 e desenha os limites de atenção e crítico. Intervalos: 15 minutos, 1 hora, 6 horas, 24 horas e 7 dias.
+- O gráfico expandido usa LiveCharts2, mostra Placa 1 por padrão, permite CPU e Placa 2 e desenha os limites de atenção e crítico. Intervalos: 15 minutos, 1 hora, 6 horas, 24 horas e 7 dias. O compacto usa desenho WPF com escala mínima operacional de 25 a 45 °C e tempo proporcional nos últimos 15 minutos.
 - A densidade de rótulos do eixo horizontal acompanha a largura; horários curtos usam `HH:mm`, 24 horas incluem data e horário, e 7 dias mostram a data. Sem sequência suficiente, o gráfico apresenta uma mensagem em vez de uma linha constante artificial.
 - Séries são divididas onde há amostras ausentes ou pausas longas. A redução de pontos preserva extremos para manter a leitura em períodos longos.
-- Quatro ventoinhas usam vetores WPF com rotação discreta limitada pelo RPM. A rotação para em zero, na ausência de leitura, ao recolher os detalhes ou ao minimizar a janela.
+- Quatro ventoinhas usam vetores WPF com rotação discreta limitada pelo RPM. A rotação para em zero, na ausência de leitura, quando a janela está oculta ou minimizada, quando outro modo é usado ou quando a seção sai da área visível.
+- Fechar a janela a oculta na bandeja sem interromper a coleta; o menu permite reabrir, alternar modo ou encerrar de fato. Uma instância por conta e sessão Windows usa mutex e canal local para restauração e encerramento cooperativo.
 - O histórico SQLite fica em `%LOCALAPPDATA%\BCThermal`, com arquivo separado para simulação. A interface de coleta e persistência é assíncrona.
 - A análise estatística local considera variações, inclinação pela distância real entre amostras, persistência e histerese. O nível térmico operacional da Placa 1 permanece independente dessa classificação.
 

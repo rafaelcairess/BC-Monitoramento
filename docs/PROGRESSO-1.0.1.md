@@ -25,5 +25,7 @@ Desenvolvimento iniciado em 01/12/2026. A versão 1.0.0 permanece publicada; nen
 - [x] Evitar classificação estável com amostras esparsas; analisar trecho contínuo recente e informar a janela usada.
 - [x] Ampliar a imagem local do CCR1072 e centralizá-la quando não há metadados de modelo/RouterOS; manter a identidade SNMP independente.
 - [x] Implementar modo barra, bandeja e instância única. LayoutQa verificou alternância, duplo clique, dimensões, restauração e ocultação. Em pasta limpa, somente o EXE iniciou; a segunda instância saiu e o comando local de encerramento respondeu OK.
-- [ ] Revisar erros, publicação em executável único e atualizador PowerShell.
-- [ ] Testar, documentar, auditar e publicar a pre-release 1.0.1.
+- [x] Revisar inicialização, publicação em executável único e atualizador PowerShell. O EXE de teste iniciou sozinho em pasta limpa; a confirmação em servidor sem SDK ainda está pendente. O atualizador passou testes locais de seleção, digest, host e ZIP; a troca completa ainda será validada com o pacote final.
+- [x] Testar 42 testes de núcleo, LayoutQa, script PowerShell 5.1 e instalação limpa. O ensaio do atualizador usou também o ZIP 1.0.0 real, verificou encerramento, substituição, reabertura, rollback simulado e preservação de settings.json em pasta isolada.
+- [x] Gerar publicação autocontida Windows x64 e ZIP com EXE, atualizador e guia curto. SHA-256: `BFDBC51DF966E11DD20BCCFBAD4B2FE56248BD19A22EAC84361DF1C8F2480FE0`.
+- [ ] Concluir auditoria, commits e publicar a pre-release 1.0.1.
