@@ -5,7 +5,7 @@
 - Arquivo local: `src/BCThermal/Assets/ccr1072-official.png` (PNG com canal alfa; a interface recorta apenas as margens transparentes ao exibir).
 - Origem oficial: [página do CCR1072-1G-8S+](https://mikrotik.com/product/CCR1072-1G-8Splus), [imagem publicada pela MikroTik](https://cdn.mikrotik.com/web-assets/rb_images/1055_lg.png).
 - SHA-256 do arquivo: `501095316DC4930CAEA34E4A079516A525D10B475DCFE2BFF01E27661DF08376`.
-- Direitos: © MikroTik. A [política de marca](https://mikrotik.com/logo) identifica os recursos da marca como proprietários e não apresenta licença aberta para esta foto. A imagem oficial aparece apenas como referência visual do modelo em uso interno; antes de distribuir o aplicativo ou a foto externamente, obter autorização do titular. A foto não afirma que o equipamento conectado é esse modelo.
+- Direitos: © MikroTik. A [política de marca](https://mikrotik.com/logo) identifica os recursos da marca como proprietários e não apresenta licença aberta para esta foto. O responsável pelo projeto informou em 30/11/2026 possuir autorização para redistribuição pública; o documento dessa autorização não está no repositório. A foto é apenas uma referência visual e não afirma que o equipamento conectado seja esse modelo.
 
 O ícone `app.ico` foi criado para o BC Monitoramento, sem logotipo ou símbolo da MikroTik. O PNG de origem está em `src/BCThermal/Assets/app-icon-source.png`.
 
