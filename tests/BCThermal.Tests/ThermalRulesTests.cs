@@ -8,6 +8,19 @@ public sealed class ThermalRulesTests
     [Fact]
     public void NewInstallationStartsInRealMode() => Assert.False(new AppSettings().SimulationEnabled);
 
+    [Fact]
+    public void Ccr1072ValidatedDefaultDivisors()
+    {
+        var settings = new AppSettings();
+        Assert.Equal(1, settings.CpuDivisor);
+        Assert.Equal(1, settings.Board1Divisor);
+        Assert.Equal(1, settings.Board2Divisor);
+        Assert.Equal(1, settings.FanDivisor);
+        Assert.Equal(10, settings.PowerDivisor);
+        Assert.Equal(10, settings.VoltageDivisor);
+        Assert.Equal(10, settings.CurrentDivisor);
+    }
+
     private static ThermalSnapshot Snapshot(double? board, bool online = true) => new(
         online, false, DateTimeOffset.Now,
         new("CPU", SensorOids.Cpu, "Integer32", "500", 50),

@@ -72,14 +72,14 @@ public sealed class IdentificationTests
     {
         var values = new Dictionary<string, Variable>
         {
-            [SensorOids.Cpu] = new(new ObjectIdentifier(SensorOids.Cpu), new Integer32(480)),
-            [SensorOids.Board2] = new(new ObjectIdentifier(SensorOids.Board2), new Integer32(340))
+            [SensorOids.Cpu] = new(new ObjectIdentifier(SensorOids.Cpu), new Integer32(48)),
+            [SensorOids.Board2] = new(new ObjectIdentifier(SensorOids.Board2), new Integer32(34))
         };
         var snapshot = SnmpCollector.ParseResponse(new AppSettings(), values, DateTimeOffset.UtcNow);
         Assert.True(snapshot.IsOnline);
         Assert.Null(snapshot.Board1.Celsius);
         Assert.Equal("Ausente", snapshot.Board1.DataType);
-        Assert.Equal("480", snapshot.Cpu.RawValue);
+        Assert.Equal("48", snapshot.Cpu.RawValue);
         Assert.Equal(48, snapshot.Cpu.Celsius);
         Assert.Contains("parcial", snapshot.Detail);
         Assert.Contains("Placa 1", CompatibilityAssessment.Warning(snapshot, null, null));

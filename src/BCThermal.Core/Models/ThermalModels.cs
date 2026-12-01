@@ -43,9 +43,9 @@ public sealed class AppSettings
     public int TimeoutMilliseconds { get; set; } = 2000;
     public double WarningCelsius { get; set; } = 39;
     public double CriticalCelsius { get; set; } = 42;
-    public double CpuDivisor { get; set; } = 10;
-    public double Board1Divisor { get; set; } = 10;
-    public double Board2Divisor { get; set; } = 10;
+    public double CpuDivisor { get; set; } = 1;
+    public double Board1Divisor { get; set; } = 1;
+    public double Board2Divisor { get; set; } = 1;
     public double FanDivisor { get; set; } = 1;
     public double PowerDivisor { get; set; } = 10;
     public double VoltageDivisor { get; set; } = 10;

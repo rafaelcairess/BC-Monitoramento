@@ -1,0 +1,25 @@
+# Acompanhamento da versão 1.0.1
+
+## Estado
+
+Desenvolvimento iniciado em 01/12/2026. A versão 1.0.0 permanece publicada; nenhuma alteração no servidor ou no MikroTik foi realizada por este trabalho.
+
+## Investigação inicial da lacuna
+
+- O histórico é gravado a cada 30 s por padrão, mas a coleta aguarda sequencialmente hardware, identificação, gravação SQLite, consulta e renderização do gráfico antes de iniciar o atraso de 5 s para a próxima leitura. Isso pode estender a cadência; ainda não há evidência de que tenha causado a lacuna observada entre 00h04 e 00h17.
+- `_lastHistoryWrite` é atualizado antes de `AppendAsync`. Se a gravação falhar, a próxima tentativa espera outro intervalo completo.
+- `HistorySeriesBuilder` separa segmentos quando faltam leituras ou quando o intervalo ultrapassa 90 s na configuração padrão. Essa regra representa lacunas verdadeiras, mas não informa por que ocorreram.
+- A redução de pontos descarta segmentos inteiros quando há segmentos demais; esse caso pode ocultar dados sem indicar descarte.
+- O gráfico compacto ajusta 30 px à variação mínima e máxima observada e usa `Stretch="Fill"`. Isso explica a amplificação visual de uma oscilação de 1 °C.
+- Os divisores térmicos padrão da nova instalação foram alterados de 10 para 1 conforme a medição informada para o CCR1072; configurações JSON existentes continuam com seus valores salvos. O teste de conversão parcial foi atualizado para refletir a escala nova.
+- Sem os registros relevantes do servidor, a causa da lacuna real não está confirmada. A investigação não usará credenciais nem acesso ao equipamento real.
+
+## Etapas
+
+- [x] Ler regras, design, documentação e código principal; preservar a Release 1.0.0.
+- [x] Identificar os caminhos que podem atrasar coleta e gravação.
+- [ ] Corrigir gráficos compacto e expandido; medir cobertura de histórico.
+- [ ] Melhorar análise térmica e apresentação do equipamento.
+- [ ] Implementar modo barra, bandeja e instância única.
+- [ ] Revisar erros, publicação em executável único e atualizador PowerShell.
+- [ ] Testar, documentar, auditar e publicar a pre-release 1.0.1.
