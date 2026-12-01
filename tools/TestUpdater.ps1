@@ -26,7 +26,7 @@ $releases = @(
         browser_download_url = 'https://github.com/rafaelcairess/BC-Monitoramento/releases/download/v1.0.0/BC-Monitoramento-1.0.0-win-x64.zip'
     }) }
 )
-function Invoke-RestMethod { return $releases }
+function Invoke-RestMethod { return ,$releases }
 if ((Get-Release).Number -ne [version]'1.0.0') { throw 'Seleção estável incorreta.' }
 $IncludePrerelease = $true
 if ((Get-Release).Number -ne [version]'1.0.1') { throw 'Seleção da pré-release incorreta.' }

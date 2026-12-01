@@ -55,7 +55,8 @@ function Select-Installation {
 
 function Get-Release {
     $headers = @{ 'User-Agent' = 'BC-Monitoramento-Updater/1.0'; Accept = 'application/vnd.github+json' }
-    $releases = @(Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=100" -Headers $headers -TimeoutSec 20)
+    # Windows PowerShell 5.1 already returns the JSON array as one pipeline object.
+    $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=100" -Headers $headers -TimeoutSec 20
     $wanted = $Version.TrimStart('v', 'V')
     if ($wanted -and $wanted -notmatch '^\d+\.\d+\.\d+$') { throw 'Use -Version no formato 1.0.1.' }
     $found = @()
