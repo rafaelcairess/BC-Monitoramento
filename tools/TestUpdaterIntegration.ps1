@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)][string]$OldExecutable,
     [Parameter(Mandatory = $true)][string]$NewZip,
     [string]$OldZip,
@@ -50,7 +50,7 @@ function Download-OfficialAsset([string]$url, [string]$destination) { Copy-Item 
         $marker = '$workspace = $null'
         if (-not $source.Contains($marker)) { throw 'Ponto de injeção do teste indisponível.' }
         $testScript = Join-Path $scratch "update-$scenario.ps1"
-        [IO.File]::WriteAllText($testScript, $source.Replace($marker, "$override`n$marker"), [Text.UTF8Encoding]::new($false))
+        [IO.File]::WriteAllText($testScript, $source.Replace($marker, "$override`n$marker"), [Text.UTF8Encoding]::new($true))
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $testScript -InstallDir $install -Yes
         $exitCode = $LASTEXITCODE
         $installedHash = (Get-FileHash -LiteralPath (Join-Path $install 'BCThermal.exe') -Algorithm SHA256).Hash

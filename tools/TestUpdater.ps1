@@ -1,4 +1,4 @@
-param([string]$Executable)
+﻿param([string]$Executable)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
