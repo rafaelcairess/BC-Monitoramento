@@ -18,8 +18,11 @@ internal static class Program
     private static void Main(string[] args)
     {
         if (args.Contains("--startup-check")) { CheckStartupRegistration(); return; }
-        var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        app.InitializeComponent();
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/BCThermal;component/Resources/Theme.xaml", UriKind.Relative)
+        });
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         CheckRealModeFailure();
         CheckReleaseSelection();

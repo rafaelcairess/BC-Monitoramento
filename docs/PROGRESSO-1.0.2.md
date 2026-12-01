@@ -11,6 +11,7 @@
 - O compacto apresenta escala, horários, limites, extremos e tooltip. O expandido apresenta mínima, média, máxima, última leitura histórica, cobertura, registros esperados, válidos e indisponíveis, trechos e maior intervalo sem registro.
 - A cobertura agrupa coletas quase simultâneas pelo intervalo esperado e evita indicar 100% com uma única amostra. A redução de pontos conserva extremos, primeira e última amostra e não une segmentos separados por lacunas.
 - No LayoutQa, o dashboard expandido em 960 × 720 mostrou gráfico, análise, quatro ventoinhas e energia sem rolagem. O tamanho 640 × 480 usa rolagem. Capturas de 15 min, 1 h, 6 h, 24 h e 7 d, tamanhos 640 × 480, 960 × 720 e 1200 × 800, DPI 100%, 125% e 150%, além dos modos compacto e barra, foram geradas em `tools/LayoutQa/bin/Release/net10.0-windows10.0.19041.0/results/`.
+- O modo barra passou a exibir a identidade real do equipamento como título, com faixa azul e cabeçalho grafite. Mantém temperatura, estado, conexão, simulação quando ativa, restauração e fechamento. O LayoutQa foi isolado da proteção de instância única para permitir capturas enquanto o aplicativo local estiver aberto.
 
 ## Diagnóstico e ensaios
 
@@ -24,7 +25,7 @@
 
 - EXE: `publish/1.0.2-win-x64/BCThermal.exe`.
 - ZIP: `dist/BC-Monitoramento-1.0.2-win-x64.zip`.
-- SHA-256 do ZIP: `CF18944CB037DAB46B821AC198E5BE356D3817E65337063D6EFD81EEB98D2C82` (também em `dist/BC-Monitoramento-1.0.2-win-x64.zip.sha256`).
+- SHA-256 do ZIP: `6ABE10D232F70DB96FD7981051CF8B248D0AA8E5CF7F14246302C7F511AB62EB` (também em `dist/BC-Monitoramento-1.0.2-win-x64.zip.sha256`).
 
 ## Limites da validação
 
