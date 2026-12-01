@@ -68,15 +68,15 @@ internal static class Program
         var beforeBar = new Rect(window.Left, window.Top, window.Width, window.Height);
         typeof(MainWindow).GetMethod("ToggleBar", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, null);
         Pump();
-        if (window.Height is < 38 or > 44 || window.WindowStyle != WindowStyle.None)
+        if (window.Height is < 42 or > 48 || window.WindowStyle != WindowStyle.None)
             throw new Exception("Modo barra fora das dimensões ou sem chrome compacto.");
-        Capture(window, Path.Combine(output, "bar-420x40.png"));
+        Capture(window, Path.Combine(output, "bar-420x44.png"));
         var hookArgs = new object[] { IntPtr.Zero, 0x00A3, new IntPtr(2), IntPtr.Zero, false };
         typeof(MainWindow).GetMethod("WindowMessageHook", BindingFlags.NonPublic | BindingFlags.Instance)!
             .Invoke(window, hookArgs);
         Pump();
         AssertBounds(window, beforeBar, "restauração após duplo clique na barra");
-        Console.WriteLine("bar mode: 40 DIP, double click and compact bounds restored");
+        Console.WriteLine("bar mode: 44 DIP, double click and compact bounds restored");
         var actualModel = Field<MainViewModel>(window, "_viewModel");
         window.DataContext = actualModel;
         var sparkNow = DateTimeOffset.Now;

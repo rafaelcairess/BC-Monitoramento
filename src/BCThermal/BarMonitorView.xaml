@@ -3,44 +3,53 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
              Background="#30353A">
-    <Grid x:Name="BarRoot" Background="#30353A"
-          MouseLeftButtonDown="Bar_MouseLeftButtonDown">
+    <Grid x:Name="BarRoot" MouseLeftButtonDown="Bar_MouseLeftButtonDown">
         <Grid.RowDefinitions>
-            <RowDefinition Height="5"/>
+            <RowDefinition Height="17"/>
+            <RowDefinition Height="4"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <Border Grid.Row="0" Grid.ColumnSpan="7" Background="#0DAEEB"/>
-        <TextBlock Grid.Row="1" Text="{Binding DeviceName}" FontSize="11" FontWeight="SemiBold"
-                   Foreground="#D1D8DD"
-                   Margin="10,0,7,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                   ToolTip="{Binding DeviceName}"/>
-        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BoardTemperature}" FontSize="17" FontWeight="SemiBold"
-                   VerticalAlignment="Center" Margin="0,0,6,0"/>
-        <TextBlock x:Name="BarStatus" Grid.Row="1" Grid.Column="2" Text="{Binding StatusLabel}"
-                   Foreground="{Binding StatusBrush}" FontSize="10" FontWeight="Bold"
-                   VerticalAlignment="Center" Margin="0,0,8,0"/>
-        <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding ModeShort}" FontSize="9"
-                   Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center"
-                   Margin="0,0,7,0"/>
-        <TextBlock Grid.Row="1" Grid.Column="4" Text="●" Foreground="{Binding ConnectionBrush}"
-                   FontSize="13" VerticalAlignment="Center" ToolTip="{Binding Connection}"
-                   Margin="0,0,6,0" AutomationProperties.Name="Estado da comunicação"/>
-        <Button Grid.Row="1" Grid.Column="5" Style="{StaticResource PlainButton}" Content="▣" Width="25"
-                Padding="0" FontSize="13" Background="Transparent" BorderThickness="0"
-                ToolTip="Restaurar modo anterior" Click="Restore_Click"
-                shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
-        <Button Grid.Row="1" Grid.Column="6" Style="{StaticResource PlainButton}" Content="×" Width="25"
-                Padding="0" FontSize="17" Background="Transparent" BorderThickness="0"
-                ToolTip="Ocultar na bandeja" Click="Close_Click"
-                shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+        <Grid Background="#151719">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="PLACA 1" Foreground="{StaticResource SecondaryTextBrush}" FontSize="9"
+                       Margin="9,0,8,0" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{Binding BoardTemperature}" FontSize="13" FontWeight="SemiBold"
+                       VerticalAlignment="Center" Margin="0,0,7,0"/>
+            <TextBlock x:Name="BarStatus" Grid.Column="2" Text="{Binding StatusLabel}"
+                       Foreground="{Binding StatusBrush}" FontSize="9" FontWeight="Bold"
+                       VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="4" Text="{Binding ModeShort}" FontSize="9"
+                       Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center"
+                       Margin="0,0,8,0"/>
+        </Grid>
+        <Border Grid.Row="1" Background="#0DAEEB"/>
+        <Grid Grid.Row="2" Background="#30353A">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding DeviceName}" FontSize="11" FontWeight="SemiBold"
+                       Foreground="#D1D8DD" Margin="9,0,7,0" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" ToolTip="{Binding DeviceName}"/>
+            <TextBlock Grid.Column="1" Text="●" Foreground="{Binding ConnectionBrush}"
+                       FontSize="11" VerticalAlignment="Center" ToolTip="{Binding Connection}"
+                       Margin="0,0,5,0" AutomationProperties.Name="Estado da comunicação"/>
+            <Button Grid.Column="2" Style="{StaticResource PlainButton}" Content="▣" Width="24"
+                    Padding="0" FontSize="12" Background="Transparent" BorderThickness="0"
+                    ToolTip="Restaurar modo anterior" Click="Restore_Click"
+                    shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+            <Button Grid.Column="3" Style="{StaticResource PlainButton}" Content="×" Width="24"
+                    Padding="0" FontSize="15" Background="Transparent" BorderThickness="0"
+                    ToolTip="Ocultar na bandeja" Click="Close_Click"
+                    shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+        </Grid>
     </Grid>
 </UserControl>

@@ -16,6 +16,6 @@ As capturas mostram a área cliente renderizada pelo WPF. A barra de título per
 
 Execute `dotnet run --project tools/LayoutQa/LayoutQa.csproj -c Release` para repetir as capturas. O roteiro percorre 29 larguras expandidas, alterna os modos repetidamente, verifica a restauração compacta após maximizar, testa os cantos do monitor e a recuperação de posição fora da tela, reinicia a janela para conferir a persistência independente e simula o enquadramento após reduzir a área útil para 1366 × 768.
 
-Na 1.0.1, o roteiro também gera `bar-420x40.png` e `compact-300x360-sparkline.png` em `tools/LayoutQa/bin/Release/net10.0-windows10.0.19041.0/results`, verifica duplo clique na legenda, ocultação e restauração pela bandeja, seleção de Releases estáveis/de teste e ausência de dados reais nas capturas.
+O roteiro também gera `bar-420x44.png` e `compact-300x360-sparkline.png` em `tools/LayoutQa/bin/Release/net10.0-windows10.0.19041.0/results`, verifica duplo clique na legenda, ocultação e restauração pela bandeja, seleção de Releases estáveis/de teste e ausência de dados reais nas capturas.
 
 O monitor usado estava em **100% de DPI**. O roteiro também rasteriza o modo compacto em [125%](compacto-125dpi.png) e [150%](compacto-150dpi.png) e o expandido em [125%](expandido-125dpi.png) e [150%](expandido-150dpi.png); isso verifica legibilidade das capturas, mas não substitui uma sessão Windows com essas escalas. A troca real de resolução e a exibição via RealVNC ainda dependem do ambiente de implantação.

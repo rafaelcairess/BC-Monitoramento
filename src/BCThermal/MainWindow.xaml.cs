@@ -132,7 +132,7 @@ public partial class MainWindow : Window
     private ModeBounds DefaultBounds(MonitorViewMode mode)
     {
         var width = mode switch { MonitorViewMode.Bar => 420, MonitorViewMode.Expanded => 960, _ => 300 };
-        var height = mode switch { MonitorViewMode.Bar => 40, MonitorViewMode.Expanded => 720, _ => 240 };
+        var height = mode switch { MonitorViewMode.Bar => 44, MonitorViewMode.Expanded => 720, _ => 240 };
         var current = DualModePlacementStore.Capture(this).Rect;
         return new ModeBounds(current.Left + (current.Width - width) / 2,
             current.Top + (current.Height - height) / 2, width, height, false);
@@ -153,7 +153,7 @@ public partial class MainWindow : Window
             WindowStyle = WindowStyle.None;
             WindowChrome.SetWindowChrome(this, new WindowChrome
             {
-                CaptionHeight = _mode == MonitorViewMode.Compact ? 31 : 36,
+                CaptionHeight = _mode == MonitorViewMode.Compact ? 31 : 44,
                 ResizeBorderThickness = new Thickness(5),
                 GlassFrameThickness = new Thickness(0), UseAeroCaptionButtons = false
             });
@@ -205,9 +205,9 @@ public partial class MainWindow : Window
         MaxWidth = work.Width;
         MaxHeight = work.Height;
         MinWidth = Math.Min(mode switch { MonitorViewMode.Bar => 270, MonitorViewMode.Expanded => 640, _ => 240 }, work.Width);
-        MinHeight = Math.Min(mode switch { MonitorViewMode.Bar => 38, MonitorViewMode.Expanded => 480, _ => 200 }, work.Height);
+        MinHeight = Math.Min(mode switch { MonitorViewMode.Bar => 42, MonitorViewMode.Expanded => 480, _ => 200 }, work.Height);
         MaxWidth = Math.Min(mode == MonitorViewMode.Compact ? 700 : work.Width, work.Width);
-        MaxHeight = Math.Min(mode switch { MonitorViewMode.Bar => 44, MonitorViewMode.Compact => 360, _ => work.Height }, work.Height);
+        MaxHeight = Math.Min(mode switch { MonitorViewMode.Bar => 48, MonitorViewMode.Compact => 360, _ => work.Height }, work.Height);
     }
 
     private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)

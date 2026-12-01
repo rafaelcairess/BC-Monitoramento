@@ -13,6 +13,7 @@
 - No LayoutQa, o dashboard expandido em 960 × 720 mostrou gráfico, análise, quatro ventoinhas e energia sem rolagem. O tamanho 640 × 480 usa rolagem. Capturas de 15 min, 1 h, 6 h, 24 h e 7 d, tamanhos 640 × 480, 960 × 720 e 1200 × 800, DPI 100%, 125% e 150%, além dos modos compacto e barra, foram geradas em `tools/LayoutQa/bin/Release/net10.0-windows10.0.19041.0/results/`.
 - O modo barra passou a exibir a identidade real do equipamento como título, com faixa azul e cabeçalho grafite. Mantém temperatura, estado, conexão, simulação quando ativa, restauração e fechamento. O LayoutQa foi isolado da proteção de instância única para permitir capturas enquanto o aplicativo local estiver aberto.
 - A janela compacta agora usa o mesmo cabeçalho de referência, com identidade real, faixa azul e controles de janela; remove a identidade duplicada do conteúdo. O layout de temperaturas e gráfico compacto foi preservado.
+- Após a revisão visual, a barra de 420 × 44 separa temperatura e estado na faixa superior da identidade do equipamento na faixa inferior, com linha azul entre elas. A largura continua ajustável; não foi adicionada coleta de tráfego.
 
 ## Diagnóstico e ensaios
 
@@ -26,7 +27,7 @@
 
 - EXE: `publish/1.0.2-win-x64/BCThermal.exe`.
 - ZIP: `dist/BC-Monitoramento-1.0.2-win-x64.zip`.
-- SHA-256 do ZIP: `D51032223DDE7DFEB7069767DEBB08BDA50A20A156254582AD7B078E5234FE02` (também em `dist/BC-Monitoramento-1.0.2-win-x64.zip.sha256`).
+- SHA-256 do ZIP: `9ABF4DA1537DB6CACFEDEA9AFB479A73F239515B5D34C34989063FCEB78C352F` (também em `dist/BC-Monitoramento-1.0.2-win-x64.zip.sha256`).
 
 ## Limites da validação
 
