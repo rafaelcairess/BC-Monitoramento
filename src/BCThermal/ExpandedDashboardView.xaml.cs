@@ -32,7 +32,7 @@ public partial class ExpandedDashboardView : UserControl
     {
         if (ContentGrid is null) return;
         var wide = ActualWidth >= 800;
-        ChartPanel.Height = wide ? Math.Clamp(ActualHeight - 400, 240, 500) : Math.Clamp(ActualHeight * 0.38, 200, 265);
+        ChartPanel.Height = wide ? Math.Clamp(ActualHeight - 450, 265, 430) : Math.Clamp(ActualHeight * 0.38, 200, 265);
         if (wide)
         {
             Place(ChartPanel, 0, 0, 1, new Thickness(0, 0, 13, 13));

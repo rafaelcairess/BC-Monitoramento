@@ -41,6 +41,7 @@ public sealed class HistoryCoverageTests
     public void NoRecordedPeriodHasNoCoverageClaim()
     {
         Assert.Null(HistoryCoverageService.Calculate([], TimeSpan.FromSeconds(30)).Percent);
+        Assert.Null(HistoryCoverageService.Calculate([Row(DateTimeOffset.UtcNow, 30)], TimeSpan.FromSeconds(30)).Percent);
     }
 
     [Fact]

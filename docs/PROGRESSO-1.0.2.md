@@ -15,3 +15,6 @@
 - Cobertura agrupa coletas quase simultâneas por intervalo esperado para não inflar percentual quando duas instâncias gravaram no mesmo período.
 - Redução conserva extremos, primeiro e último ponto, e mantém segmentos separados. Quando lacunas demais excedem o orçamento visual, segmentos são omitidos sem conectar trechos indisponíveis.
 - 44 testes automatizados passaram; LayoutQa executou. Ainda faltam refinamentos do dashboard, estatísticas, validação visual detalhada, ensaio do pacote final e teste do atualizador. Nenhuma Release 1.0.2 foi criada.
+- O operador confirmou que a 1.0.1 voltou a operar. O dashboard 960×720 foi compactado para mostrar histórico, análise, ventoinhas e energia sem rolagem na captura local; 640×480 continua com rolagem.
+- Estatísticas agora apresentam mínima, média, máxima e última leitura histórica. Cobertura separa registros esperados, armazenados, válidos e indisponíveis; uma única amostra não produz 100% de cobertura.
+- Após esses ajustes, 44 testes passaram e LayoutQa executou. Permanecem a verificação do pacote final e a prova SNMP do aplicativo publicado; a pre-release ainda não foi criada.

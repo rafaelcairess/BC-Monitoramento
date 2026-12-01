@@ -6,7 +6,7 @@ public sealed record HistoryCoverage(
     int ExpectedSamples, int RecordedSamples, int ValidBoardSamples,
     TimeSpan LargestGap, DateTimeOffset? First, DateTimeOffset? Last)
 {
-    public double? Percent => ExpectedSamples == 0 ? null :
+    public double? Percent => ExpectedSamples < 2 ? null :
         Math.Min(100, 100.0 * RecordedSamples / ExpectedSamples);
 }
 

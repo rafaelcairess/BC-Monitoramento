@@ -137,7 +137,7 @@ public sealed partial class MainViewModel
         _simulationHistory = new HistoryStore(Path.Combine(directory, "history-simulation.sqlite"), true);
         var labels = new SolidColorPaint(new SKColor(188, 194, 200));
         var separators = new SolidColorPaint(new SKColor(56, 59, 64));
-        ChartXAxes = [new Axis { Labeler = value => _chartStart.AddMinutes(value).LocalDateTime.ToString(_historyMinutes >= 10080 ? "dd/MM" : _historyMinutes >= 1440 ? "dd/MM HH:mm" : "HH:mm"), TextSize = 11, LabelsPaint = labels, SeparatorsPaint = separators, MinLimit = 0, MaxLimit = 15 }];
+        ChartXAxes = [new Axis { Labeler = value => _chartStart.AddMinutes(value).LocalDateTime.ToString(_historyMinutes >= 10080 ? "dd/MM" : _historyMinutes >= 360 ? "dd/MM HH:mm" : "HH:mm"), TextSize = 11, LabelsPaint = labels, SeparatorsPaint = separators, MinLimit = 0, MaxLimit = 15 }];
         ChartYAxes = [new Axis { Name = "°C", TextSize = 11, LabelsPaint = labels, NamePaint = labels,
             SeparatorsPaint = separators, Labeler = value => value.ToString("0.#", Pt) + "°" }];
         SetChartWidth(_chartWidth);
@@ -265,7 +265,7 @@ public sealed partial class MainViewModel
     {
         if (!double.IsFinite(width) || width <= 0 || ChartXAxes.Length == 0) return;
         _chartWidth = width;
-        var labelWidth = _historyMinutes >= 1440 && _historyMinutes < 10080 ? 94 : 64;
+        var labelWidth = _historyMinutes >= 360 && _historyMinutes < 10080 ? 94 : 64;
         var slots = Math.Clamp((int)(width / labelWidth), 2, 8);
         var minimum = _historyMinutes / (double)(slots - 1);
         var steps = new[] { 1d, 2, 3, 5, 10, 15, 20, 30, 60, 90, 120, 180, 240, 360, 720, 1440, 2880, 5040, 10080 };
@@ -335,16 +335,20 @@ public sealed partial class MainViewModel
         ChartSeries = [.. series];
         var stats = HistorySeriesBuilder.Statistics(_chartRows, row => row.Board1);
         var coverage = HistoryCoverageService.Calculate(_chartRows, TimeSpan.FromSeconds(Settings.HistoryWriteSeconds));
+        var lastValid = _chartRows.LastOrDefault(row => row.Board1 is double value && double.IsFinite(value));
         HistoryStatsText = stats is null ? "Sem leituras da Placa 1 no período." :
-            $"Placa 1  mín {Temp(stats.Minimum)}   média {Temp(stats.Average)}   máx {Temp(stats.Maximum)}   válidas {coverage.ValidBoardSamples}";
+            $"Placa 1   Mínima {Temp(stats.Minimum)}   Média {Temp(stats.Average)}   Máxima {Temp(stats.Maximum)}\n" +
+            $"Última leitura histórica: {Temp(lastValid?.Board1)} em {lastValid?.Timestamp.LocalDateTime.ToString("dd/MM HH:mm:ss", Pt)}";
         HistoryCoverageText = coverage.Percent is double percent
-            ? $"Cobertura do histórico no trecho registrado: {percent.ToString("0.#", Pt)}% " +
-              $"({coverage.RecordedSamples}/{coverage.ExpectedSamples} registros esperados)" +
+            ? $"Cobertura do histórico: {percent.ToString("0.#", Pt)}%   ·   {coverage.RecordedSamples} de {coverage.ExpectedSamples} registros esperados\n" +
+              $"Leituras válidas: {coverage.ValidBoardSamples}   ·   Indisponíveis: {coverage.RecordedSamples - coverage.ValidBoardSamples}" +
+              $"   ·   Trecho: {coverage.First?.LocalDateTime.ToString("dd/MM HH:mm", Pt)} a {coverage.Last?.LocalDateTime.ToString("dd/MM HH:mm", Pt)}" +
               (coverage.LargestGap > TimeSpan.FromSeconds(Settings.HistoryWriteSeconds * 2.5)
-                  ? $" · maior intervalo sem registro {coverage.LargestGap.TotalMinutes.ToString("0.#", Pt)} min" : "") +
+                  ? $"\nMaior intervalo sem registro: {coverage.LargestGap.TotalMinutes.ToString("0.#", Pt)} min" : "") +
               (coverage.ValidBoardSamples > boardSegments.Sum(segment => segment.Count)
-                  ? " · pontos resumidos no gráfico" : "")
-            : "Cobertura do histórico: sem registros no período.";
+                  ? "   ·   Visualização reduzida; lacunas preservadas" : "")
+            : coverage.RecordedSamples == 0 ? "Cobertura do histórico: sem registros no período." :
+              "Cobertura do histórico: aguardando mais registros para calcular o período.";
         Notify(nameof(ChartSeries));
         Notify(nameof(HistoryStatsText));
         Notify(nameof(HistoryCoverageText));
