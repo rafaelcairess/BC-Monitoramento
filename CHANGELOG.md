@@ -6,6 +6,7 @@
 - Estatísticas do período selecionado e cobertura com deduplicação de coletas próximas, indicação de leituras indisponíveis e aviso de amostra insuficiente.
 - Redução visual preserva extremos, primeira e última leitura e lacunas; o dashboard 960 × 720 acomoda ventoinhas e energia na captura local.
 - Diagnóstico SNMP sanitizado informa etapa, duração em milissegundos, causas internas e código de socket. A comunicação da 1.0.1 voltou a funcionar; a causa da falha temporária permanece desconhecida.
+- O monitor abre na janela compacta mesmo após uso do modo barra; o cabeçalho compacto tem apenas o X, que oculta o aplicativo na bandeja sem interromper a coleta.
 
 ## 1.0.1 — 01/12/2026 (pré-release)
 

@@ -43,7 +43,9 @@ public partial class MainWindow : Window
         {
             WindowPlacementStore.ApplyDarkCaption(this);
             HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WindowMessageHook);
-            _mode = _modePlacement.LastMode;
+            // The bar is an optional live view, never the startup window.
+            _mode = _modePlacement.LastMode is MonitorViewMode.Bar
+                ? MonitorViewMode.Compact : _modePlacement.LastMode;
             _returnMode = _modePlacement.ReturnMode;
             _expanded = _mode == MonitorViewMode.Expanded;
             ShowModeView();
@@ -153,7 +155,7 @@ public partial class MainWindow : Window
             WindowStyle = WindowStyle.None;
             WindowChrome.SetWindowChrome(this, new WindowChrome
             {
-                CaptionHeight = _mode == MonitorViewMode.Compact ? 31 : 44,
+                CaptionHeight = _mode == MonitorViewMode.Compact ? 24 : 44,
                 ResizeBorderThickness = new Thickness(5),
                 GlassFrameThickness = new Thickness(0), UseAeroCaptionButtons = false
             });
@@ -165,9 +167,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-    private void Maximize_Click(object sender, RoutedEventArgs e) =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void CompactClose_Click(object sender, RoutedEventArgs e) => Close();
 
     private void ApplyModeBounds(ModeBounds bounds, MonitorViewMode mode)

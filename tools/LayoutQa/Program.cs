@@ -220,19 +220,22 @@ internal static class Program
         AssertInside(window, new WindowPlacementStore(oldPath).GetCurrentWorkArea(window));
         Console.WriteLine($"offscreen recovery: {window.Left:0},{window.Top:0}");
         actualModel.Settings.TrayHintShown = true;
-        window.Close();
+        Field<Button>(window, "CompactCloseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Pump();
-        if (window.IsVisible) throw new Exception("Fechar não ocultou o monitoramento na bandeja.");
+        if (window.IsVisible) throw new Exception("O X compacto não ocultou o monitoramento na bandeja.");
         window.RestoreFromTray();
         Pump();
         if (!window.IsVisible) throw new Exception("O monitoramento não voltou da bandeja.");
         window.Close();
 
+        new DualModePlacementStore(modesPath).SaveCurrent(MonitorViewMode.Bar, MonitorViewMode.Compact);
+
         var restored = CreateWindow(modesPath, oldPath);
         restored.Show();
         Pump();
         Console.WriteLine($"restart compact: {restored.Width:0}x{restored.Height:0} at {restored.Left:0},{restored.Top:0}");
-        if (restored.IsExpanded) throw new Exception("Reiniciou no painel em vez do monitor compacto.");
+        if (restored.IsExpanded || Field<Grid>(restored, "CompactCaption").Visibility != Visibility.Visible)
+            throw new Exception("Reiniciou na barra ou no painel em vez do monitor compacto.");
         var storedExpanded = new DualModePlacementStore(modesPath).Load(MonitorViewMode.Expanded);
         if (storedExpanded is null) throw new Exception("Dimensões do painel não persistiram.");
         var restoredCompact = Control<CompactMonitorView>(restored, "CompactView");

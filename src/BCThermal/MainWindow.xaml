@@ -8,25 +8,14 @@
         FontFamily="Segoe UI" WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display">
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <Grid x:Name="CompactCaption" Height="31" Visibility="Collapsed">
-            <Grid.RowDefinitions><RowDefinition Height="5"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Grid x:Name="CompactCaption" Height="24" Visibility="Collapsed">
+            <Grid.RowDefinitions><RowDefinition Height="4"/><RowDefinition Height="*"/></Grid.RowDefinitions>
             <Border Background="#0DAEEB"/>
             <Grid Grid.Row="1" Background="#30353A">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding DeviceName}" Foreground="#D1D8DD" FontSize="11" FontWeight="SemiBold"
-                           Margin="10,0,6,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           ToolTip="{Binding DeviceName}" IsHitTestVisible="False"/>
-                <Button Grid.Column="1" Style="{StaticResource PlainButton}" Content="—" Width="27" Height="25"
-                        Padding="0" Background="Transparent" BorderThickness="0" ToolTip="Minimizar"
-                        AutomationProperties.Name="Minimizar" Click="Minimize_Click"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
-                <Button Grid.Column="2" Style="{StaticResource PlainButton}" Content="□" Width="27" Height="25"
-                        Padding="0" Background="Transparent" BorderThickness="0" ToolTip="Maximizar ou restaurar"
-                        AutomationProperties.Name="Maximizar ou restaurar" Click="Maximize_Click"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
-                <Button Grid.Column="3" Style="{StaticResource PlainButton}" Content="×" Width="27" Height="25" FontSize="16"
+                <Button x:Name="CompactCloseButton" Style="{StaticResource PlainButton}" Content="×"
+                        HorizontalAlignment="Right" Width="26" Height="20" FontSize="16"
                         Padding="0" Background="Transparent" BorderThickness="0" ToolTip="Ocultar na bandeja"
-                        AutomationProperties.Name="Fechar janela" Click="CompactClose_Click"
+                        AutomationProperties.Name="Ocultar na bandeja" Click="CompactClose_Click"
                         shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
             </Grid>
         </Grid>
