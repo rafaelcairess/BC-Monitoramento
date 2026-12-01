@@ -28,4 +28,4 @@ Desenvolvimento iniciado em 01/12/2026. A versão 1.0.0 permanece publicada; nen
 - [x] Revisar inicialização, publicação em executável único e atualizador PowerShell. O EXE de teste iniciou sozinho em pasta limpa; a confirmação em servidor sem SDK ainda está pendente. O atualizador passou testes locais de seleção, digest, host e ZIP; a troca completa ainda será validada com o pacote final.
 - [x] Testar 42 testes de núcleo, LayoutQa, script PowerShell 5.1 e instalação limpa. O ensaio do atualizador usou também o ZIP 1.0.0 real, verificou encerramento, substituição, reabertura, rollback simulado e preservação de settings.json em pasta isolada.
 - [x] Gerar publicação autocontida Windows x64 e ZIP com EXE, atualizador e guia curto. SHA-256: `7B4DD4A7A29D9450801AF11F998EE71287D92D0D06149987C41F0EBE4B67F93F`.
-- [ ] Concluir auditoria, commits e publicar a pre-release 1.0.1.
+- [x] Auditar os arquivos atuais, diferenças históricas desde a 1.0.0, .gitignore e ZIP: nenhuma credencial, token, IP interno ou dado da Barra Connect identificado. Commits incrementais concluídos; pacote pronto para a pre-release 1.0.1.
