@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -31,6 +32,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private string _detail = "Aguardando primeira leitura.";
     private string? _lastCommunicationError;
     private int _settingsVersion;
+    private TimeSpan? _lastPollGap;
+    private TimeSpan? _lastPollDuration;
+    private DateTimeOffset _lastDelayLog = DateTimeOffset.MinValue;
 
     public AppSettings Settings { get; private set; }
     public string Community { get; private set; }
@@ -102,6 +106,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             var success = _lastSuccess?.ToString("dd/MM/yyyy HH:mm:ss") ?? "Nenhuma";
             return $"BC Monitoramento — diagnóstico SNMP\nModo: {Mode}\nEstado: {Connection}\n" +
                 $"Última tentativa: {attempt}\nÚltima resposta bem-sucedida com Placa 1: {success}\n" +
+                $"Intervalo entre tentativas: {_lastPollGap?.TotalSeconds.ToString("0.#", CultureInfo.GetCultureInfo("pt-BR")) ?? "—"} s · " +
+                $"duração da última coleta: {_lastPollDuration?.TotalSeconds.ToString("0.#", CultureInfo.GetCultureInfo("pt-BR")) ?? "—"} s\n" +
+                $"Histórico — última gravação: {(_lastHistorySuccess is null ? "Nenhuma" : _lastHistorySuccess.Value.ToString("dd/MM/yyyy HH:mm:ss"))} · erro: {_historyError ?? "Nenhum"}\n" +
                 $"Comunicação: {_detail}\nÚltimo erro de comunicação: {_lastCommunicationError ?? "Nenhum"}\n" +
                 $"Compatibilidade: {CompatibilityWarning ?? "Sem incompatibilidade detectada."}\n\n" +
                 $"{IdentificationDiagnostics}\n\n{Line(board1)}\nDivisor: {Settings.Board1Divisor}\n\n" +
@@ -134,8 +141,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     {
         while (!token.IsCancellationRequested)
         {
+            var started = Stopwatch.GetTimestamp();
             await PollAsync(token);
-            try { await Task.Delay(TimeSpan.FromSeconds(Settings.PollSeconds), token); }
+            var remaining = TimeSpan.FromSeconds(Settings.PollSeconds) - Stopwatch.GetElapsedTime(started);
+            try { if (remaining > TimeSpan.Zero) await Task.Delay(remaining, token); }
             catch (OperationCanceledException) { break; }
         }
     }
@@ -146,7 +155,16 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         var version = _settingsVersion;
         var settings = Settings;
         var community = Community;
+        var started = Stopwatch.GetTimestamp();
+        var previousAttempt = _lastAttempt;
         _lastAttempt = DateTimeOffset.Now;
+        _lastPollGap = previousAttempt is null ? null : _lastAttempt - previousAttempt;
+        if (_lastPollGap > TimeSpan.FromSeconds(settings.PollSeconds * 2.5) &&
+            _lastAttempt - _lastDelayLog > TimeSpan.FromMinutes(1))
+        {
+            LocalLog.Event(MonitorLogEvent.CollectionDelayed);
+            _lastDelayLog = _lastAttempt.Value;
+        }
         try
         {
             var collector = settings.SimulationEnabled ? (IThermalCollector)_simulation : _snmp;
@@ -175,6 +193,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             try { if (version == _settingsVersion && !token.IsCancellationRequested) await AfterPollAsync(settings, community, token); }
             catch (OperationCanceledException) { }
             catch (Exception ex) { LocalLog.Error("Falha no monitoramento adicional", ex); }
+            _lastPollDuration = Stopwatch.GetElapsedTime(started);
             _readGate.Release();
             Refresh();
         }
@@ -235,7 +254,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     {
         _elapsedTimer.Stop();
         _stop.Cancel();
-        var active = new[] { _loop, _refreshPoll }.OfType<Task>().ToArray();
+        var active = new[] { _loop, _refreshPoll, _chartRefreshTask }.OfType<Task>().ToArray();
         try { await Task.WhenAll(active); } catch (OperationCanceledException) { }
         _stop.Dispose();
         _readGate.Dispose();

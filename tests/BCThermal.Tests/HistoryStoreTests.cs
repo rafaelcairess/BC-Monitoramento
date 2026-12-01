@@ -43,4 +43,30 @@ public sealed class HistoryStoreTests
             null, null, null, null, null, ThermalLevel.Stable, true);
         await Assert.ThrowsAsync<InvalidOperationException>(() => store.AppendAsync(entry));
     }
+
+    [Fact]
+    public async Task RetriesAfterTemporaryStorageFailure()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "bc-thermal-retry-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var blockedDirectory = Path.Combine(root, "history");
+        File.WriteAllText(blockedDirectory, "ocupado");
+        var store = new HistoryStore(Path.Combine(blockedDirectory, "readings.sqlite"), false);
+        var now = DateTimeOffset.UtcNow;
+        var row = new HistoryEntry(now, 36, null, null, null, null, null, null, null,
+            ThermalLevel.Stable, false);
+        try
+        {
+            await Assert.ThrowsAnyAsync<IOException>(() => store.AppendAsync(row));
+            File.Delete(blockedDirectory);
+            Directory.CreateDirectory(blockedDirectory);
+            await store.AppendAsync(row);
+            Assert.Single(await store.QueryAsync(now.AddMinutes(-1), now.AddMinutes(1)));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(root, true);
+        }
+    }
 }

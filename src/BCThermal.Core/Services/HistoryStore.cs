@@ -77,7 +77,8 @@ public sealed class HistoryStore(string filePath, bool simulationDatabase)
                 {
                     DataSource = filePath,
                     Mode = SqliteOpenMode.ReadWriteCreate,
-                    Pooling = true
+                    Pooling = true,
+                    DefaultTimeout = 5
                 }.ToString());
                 connection.Open();
                 if (!_initialized)

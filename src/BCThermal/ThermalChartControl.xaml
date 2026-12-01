@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF">
     <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Grid Grid.Row="0" Margin="0,0,0,9">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <TextBlock Text="HISTÓRICO DE TEMPERATURA" Style="{StaticResource SectionHeading}" Margin="0" VerticalAlignment="Center"/>
@@ -42,5 +43,8 @@
         </Border>
         <TextBlock Grid.Row="3" Text="{Binding HistoryStatsText}" FontSize="11" TextWrapping="Wrap"
                    Foreground="{StaticResource SecondaryTextBrush}" Margin="0,7,0,0"/>
+        <TextBlock Grid.Row="4" Text="{Binding HistoryCoverageText}" FontSize="11" TextWrapping="Wrap"
+                   Foreground="{StaticResource SecondaryTextBrush}" Margin="0,3,0,0"
+                   ToolTip="Mede registros do histórico entre a primeira e a última amostra. Não representa disponibilidade do equipamento ou da internet."/>
     </Grid>
 </UserControl>

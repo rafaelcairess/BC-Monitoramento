@@ -1,6 +1,8 @@
 using System.IO;
 namespace BCThermal.Services;
 
+public enum MonitorLogEvent { ApplicationStarted, ApplicationStopped, CollectionDelayed }
+
 public static class LocalLog
 {
     private static readonly object Sync = new();
@@ -8,6 +10,16 @@ public static class LocalLog
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BCThermal", "errors.log");
 
     public static void Error(string message, Exception exception)
+        => Write($"{message}: {exception.GetType().Name}");
+
+    public static void Event(MonitorLogEvent kind) => Write(kind switch
+    {
+        MonitorLogEvent.ApplicationStarted => "Aplicativo iniciado",
+        MonitorLogEvent.ApplicationStopped => "Aplicativo encerrado",
+        _ => "Intervalo de coleta acima do esperado"
+    });
+
+    private static void Write(string message)
     {
         try
         {
@@ -17,7 +29,7 @@ public static class LocalLog
                 if (File.Exists(PathName) && new FileInfo(PathName).Length > 512_000)
                     File.Move(PathName, PathName + ".old", true);
                 // Exception messages may contain endpoint details. Record only type and a fixed context.
-                File.AppendAllText(PathName, $"{DateTimeOffset.Now:O} {message}: {exception.GetType().Name}{Environment.NewLine}");
+                File.AppendAllText(PathName, $"{DateTimeOffset.Now:O} {message}{Environment.NewLine}");
             }
         }
         catch { /* Logging must never terminate monitoring. */ }

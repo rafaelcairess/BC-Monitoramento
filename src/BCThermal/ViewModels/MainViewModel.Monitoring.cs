@@ -33,8 +33,14 @@ public sealed partial class MainViewModel
     private IReadOnlyList<HistoryEntry> _chartRows = [];
     private DateTimeOffset _lastHardwareAttempt = DateTimeOffset.MinValue;
     private DateTimeOffset _lastHistoryWrite = DateTimeOffset.MinValue;
+    private DateTimeOffset? _lastHistorySuccess;
+    private string? _historyError;
+    private DateTimeOffset _lastHistoryLog = DateTimeOffset.MinValue;
     private DateTimeOffset _lastPurge = DateTimeOffset.MinValue;
     private bool _historyVisible;
+    private Task? _chartRefreshTask;
+    private bool _chartRefreshRequested;
+    private int _chartRequestVersion;
     private int _historyMinutes = 15;
     private double _chartWidth = 600;
     private bool _hasChartData;
@@ -47,6 +53,7 @@ public sealed partial class MainViewModel
     public Axis[] ChartXAxes { get; private set; } = [];
     public Axis[] ChartYAxes { get; private set; } = [];
     public string HistoryStatsText { get; private set; } = "Aguardando histórico.";
+    public string HistoryCoverageText { get; private set; } = "Cobertura do histórico: aguardando registros.";
     public bool HasChartData => _hasChartData;
     public string HistoryDataMessage { get; private set; } = "Aguardando leituras da Placa 1 neste período.";
     public IReadOnlyList<IReadOnlyList<HistoryPoint>> CompactHistorySegments { get; private set; } = [];
@@ -120,7 +127,8 @@ public sealed partial class MainViewModel
         var labels = new SolidColorPaint(new SKColor(188, 194, 200));
         var separators = new SolidColorPaint(new SKColor(56, 59, 64));
         ChartXAxes = [new Axis { Labeler = value => _chartStart.AddMinutes(value).LocalDateTime.ToString(_historyMinutes >= 10080 ? "dd/MM" : _historyMinutes >= 1440 ? "dd/MM HH:mm" : "HH:mm"), TextSize = 11, LabelsPaint = labels, SeparatorsPaint = separators, MinLimit = 0, MaxLimit = 15 }];
-        ChartYAxes = [new Axis { Name = "°C", TextSize = 11, LabelsPaint = labels, NamePaint = labels, SeparatorsPaint = separators }];
+        ChartYAxes = [new Axis { Name = "°C", TextSize = 11, LabelsPaint = labels, NamePaint = labels,
+            SeparatorsPaint = separators, Labeler = value => value.ToString("0.#", Pt) + "°" }];
         SetChartWidth(_chartWidth);
     }
 
@@ -135,6 +143,9 @@ public sealed partial class MainViewModel
         _analysis.Reset();
         _analysisResult = null;
         _lastHardwareAttempt = _lastHistoryWrite = _lastPurge = DateTimeOffset.MinValue;
+        _lastHistorySuccess = null;
+        _historyError = null;
+        _lastHistoryLog = DateTimeOffset.MinValue;
         BuildSparkline();
         RebuildChart();
     }
@@ -178,22 +189,48 @@ public sealed partial class MainViewModel
         now = DateTimeOffset.Now;
         if (now - _lastHistoryWrite >= TimeSpan.FromSeconds(settings.HistoryWriteSeconds))
         {
-            _lastHistoryWrite = now;
             var row = new HistoryEntry(now, ValidTemperature(_snapshot?.Board1.Celsius),
                 ValidTemperature(_snapshot?.Board2.Celsius), ValidTemperature(_snapshot?.Cpu.Celsius),
                 HardwareValue(SensorOids.Fan1), HardwareValue(SensorOids.Fan2), HardwareValue(SensorOids.Fan3),
                 HardwareValue(SensorOids.Fan4), HardwareValue(SensorOids.Power),
                 ThermalRules.Evaluate(_snapshot, settings), settings.SimulationEnabled);
-            await ActiveHistory.AppendAsync(row, token);
-            _recent = await ActiveHistory.QueryAsync(now.AddMinutes(-16), now, token);
-            if (version != _settingsVersion) return;
-            BuildSparkline();
-            if (_historyVisible) await LoadChartAsync(token);
+            var historyStore = settings.SimulationEnabled ? _simulationHistory : _realHistory;
+            try
+            {
+                await historyStore.AppendAsync(row, token);
+                if (version != _settingsVersion) return;
+                _lastHistoryWrite = now;
+                _lastHistorySuccess = now;
+                _historyError = null;
+                _recent = await historyStore.QueryAsync(now.AddMinutes(-16), now, token);
+                if (version != _settingsVersion) return;
+                BuildSparkline();
+                if (_historyVisible) QueueChartRefresh();
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                var detail = $"Falha de gravação ou consulta ({ex.GetType().Name}).";
+                if (_historyError != detail || now - _lastHistoryLog >= TimeSpan.FromMinutes(5))
+                {
+                    LocalLog.Error("Falha no histórico SQLite", ex);
+                    _lastHistoryLog = now;
+                }
+                _historyError = detail;
+                HistoryCoverageText = "Histórico não atualizado. Consulte Configurações → Diagnóstico SNMP.";
+                Notify(nameof(HistoryCoverageText));
+            }
         }
         if (now - _lastPurge >= TimeSpan.FromDays(1))
         {
-            _lastPurge = now;
-            await ActiveHistory.PurgeAsync(settings.HistoryRetentionDays, now, token);
+            try
+            {
+                await (settings.SimulationEnabled ? _simulationHistory : _realHistory)
+                    .PurgeAsync(settings.HistoryRetentionDays, now, token);
+                if (version == _settingsVersion) _lastPurge = now;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) { LocalLog.Error("Falha na retenção SQLite", ex); }
         }
         if (version == _settingsVersion) _analysisResult = _analysis.Analyze(_recent, _snapshot, settings);
     }
@@ -230,12 +267,13 @@ public sealed partial class MainViewModel
     private async Task LoadChartAsync(CancellationToken token)
     {
         var version = _settingsVersion;
+        var request = ++_chartRequestVersion;
         try
         {
             var now = DateTimeOffset.Now;
             var start = now.AddMinutes(-_historyMinutes);
             var rows = await ActiveHistory.QueryAsync(start, now, token);
-            if (version != _settingsVersion) return;
+            if (version != _settingsVersion || request != _chartRequestVersion || !_historyVisible) return;
             _chartStart = start;
             ChartXAxes[0].MaxLimit = _historyMinutes;
             Notify(nameof(ChartXAxes));
@@ -246,14 +284,34 @@ public sealed partial class MainViewModel
         catch (Exception ex) { LocalLog.Error("Falha ao consultar gráfico", ex); HistoryStatsText = "Histórico indisponível."; Notify(nameof(HistoryStatsText)); }
     }
 
+    private void QueueChartRefresh()
+    {
+        if (_chartRefreshTask is { IsCompleted: false })
+        {
+            _chartRefreshRequested = true;
+            return;
+        }
+        _chartRefreshTask = RefreshChartLoopAsync();
+    }
+
+    private async Task RefreshChartLoopAsync()
+    {
+        do
+        {
+            _chartRefreshRequested = false;
+            await LoadChartAsync(_stop.Token);
+        }
+        while (_chartRefreshRequested && _historyVisible && !_stop.IsCancellationRequested);
+    }
+
     private void RebuildChart()
     {
         var series = new List<ISeries>();
         var boardSegments = HistorySeriesBuilder.Segments(_chartRows, row => row.Board1,
             TimeSpan.FromSeconds(Settings.HistoryWriteSeconds));
-        _hasChartData = boardSegments.Any(segment => segment.Count >= 2);
-        HistoryDataMessage = _chartRows.Count == 0 ? "Aguardando leituras da Placa 1 neste período." :
-            _hasChartData ? "" : "Histórico insuficiente ou interrompido para traçar uma tendência.";
+        _hasChartData = boardSegments.Any(segment => segment.Count > 0);
+        HistoryDataMessage = _chartRows.Count == 0 ? "Aguardando registros neste período." :
+            _hasChartData ? "" : "Sem leituras válidas da Placa 1 neste período.";
         AddSeries(series, "Placa 1", row => row.Board1, new SKColor(131, 201, 154));
         if (_showCpu) AddSeries(series, "CPU", row => row.Cpu, new SKColor(130, 168, 213));
         if (_showBoard2) AddSeries(series, "Placa 2", row => row.Board2, new SKColor(196, 169, 215));
@@ -264,10 +322,20 @@ public sealed partial class MainViewModel
         }
         ChartSeries = [.. series];
         var stats = HistorySeriesBuilder.Statistics(_chartRows, row => row.Board1);
+        var coverage = HistoryCoverageService.Calculate(_chartRows, TimeSpan.FromSeconds(Settings.HistoryWriteSeconds));
         HistoryStatsText = stats is null ? "Sem leituras da Placa 1 no período." :
-            $"Placa 1  mín {Temp(stats.Minimum)}   média {Temp(stats.Average)}   máx {Temp(stats.Maximum)}";
+            $"Placa 1  mín {Temp(stats.Minimum)}   média {Temp(stats.Average)}   máx {Temp(stats.Maximum)}   válidas {coverage.ValidBoardSamples}";
+        HistoryCoverageText = coverage.Percent is double percent
+            ? $"Cobertura do histórico no trecho registrado: {percent.ToString("0.#", Pt)}% " +
+              $"({coverage.RecordedSamples}/{coverage.ExpectedSamples} registros esperados)" +
+              (coverage.LargestGap > TimeSpan.FromSeconds(Settings.HistoryWriteSeconds * 2.5)
+                  ? $" · maior intervalo sem registro {coverage.LargestGap.TotalMinutes.ToString("0.#", Pt)} min" : "") +
+              (coverage.ValidBoardSamples > boardSegments.Sum(segment => segment.Count)
+                  ? " · pontos resumidos no gráfico" : "")
+            : "Cobertura do histórico: sem registros no período.";
         Notify(nameof(ChartSeries));
         Notify(nameof(HistoryStatsText));
+        Notify(nameof(HistoryCoverageText));
         Notify(nameof(HasChartData));
         Notify(nameof(HistoryDataMessage));
     }
@@ -280,7 +348,11 @@ public sealed partial class MainViewModel
             {
                 Name = index == 0 ? name : $"{name} (continuação)",
                 Values = segments[index].Select(point => new ObservablePoint((point.Timestamp - _chartStart).TotalMinutes, point.Value)).ToArray(),
-                Stroke = new SolidColorPaint(color, 2), Fill = null, GeometrySize = segments[index].Count == 1 ? 4 : 0, LineSmoothness = 0
+                Stroke = new SolidColorPaint(color, 2), Fill = null, GeometrySize = segments[index].Count == 1 ? 5 : 3,
+                LineSmoothness = 0,
+                XToolTipLabelFormatter = point => _chartStart.AddMinutes(point.Coordinate.SecondaryValue)
+                    .LocalDateTime.ToString("dd/MM HH:mm:ss", Pt),
+                YToolTipLabelFormatter = point => point.Coordinate.PrimaryValue.ToString("0.#", Pt) + " °C"
             });
     }
 

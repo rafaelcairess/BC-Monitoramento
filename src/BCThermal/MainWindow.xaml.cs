@@ -46,11 +46,12 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             CompactView.UpdateResponsive();
+            LocalLog.Event(MonitorLogEvent.ApplicationStarted);
             _viewModel.Start();
         };
         StateChanged += (_, _) => UpdateFanAnimations();
         Closing += OnClosing;
-        Closed += async (_, _) => { _fanTimer.Stop(); await _viewModel.StopAsync(); };
+        Closed += async (_, _) => { _fanTimer.Stop(); await _viewModel.StopAsync(); LocalLog.Event(MonitorLogEvent.ApplicationStopped); };
     }
 
     private void ExpandDashboard()
