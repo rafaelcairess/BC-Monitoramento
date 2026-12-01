@@ -5,12 +5,13 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="BC Monitoramento" Icon="Assets/app.ico" Width="300" Height="240" MinWidth="240" MinHeight="200"
         Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource PrimaryTextBrush}"
-        FontFamily="Segoe UI" WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display">
+        FontFamily="Segoe UI" WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Grid x:Name="CompactCaption" Height="24" Visibility="Collapsed">
             <Grid.RowDefinitions><RowDefinition Height="4"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <Border Background="#0DAEEB"/>
+            <Border Background="#0DAEEB" SnapsToDevicePixels="True"/>
             <Grid Grid.Row="1" Background="#30353A">
                 <Button x:Name="CompactCloseButton" Style="{StaticResource PlainButton}" Content="×"
                         HorizontalAlignment="Right" Width="26" Height="20" FontSize="16"

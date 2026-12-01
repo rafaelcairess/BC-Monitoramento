@@ -165,6 +165,7 @@ public partial class MainWindow : Window
             WindowChrome.SetWindowChrome(this, null);
             WindowStyle = WindowStyle.SingleBorderWindow;
         }
+        WindowPlacementStore.ApplySquareCorners(this, _mode is MonitorViewMode.Compact or MonitorViewMode.Bar);
     }
 
     private void CompactClose_Click(object sender, RoutedEventArgs e) => Close();

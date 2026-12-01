@@ -13,6 +13,7 @@
 - No LayoutQa, o dashboard expandido em 960 × 720 mostrou gráfico, análise, quatro ventoinhas e energia sem rolagem. O tamanho 640 × 480 usa rolagem. Capturas de 15 min, 1 h, 6 h, 24 h e 7 d, tamanhos 640 × 480, 960 × 720 e 1200 × 800, DPI 100%, 125% e 150%, além dos modos compacto e barra, foram geradas em `tools/LayoutQa/bin/Release/net10.0-windows10.0.19041.0/results/`.
 - O modo barra passou a exibir a identidade real do equipamento como título, com faixa azul e cabeçalho grafite. Mantém temperatura, estado, conexão, simulação quando ativa, restauração e fechamento. O LayoutQa foi isolado da proteção de instância única para permitir capturas enquanto o aplicativo local estiver aberto.
 - Após esclarecimento do comportamento desejado, a janela compacta tem cabeçalho baixo, sem nome nem botões extras, com apenas um X que a oculta na bandeja. A identidade real permanece no conteúdo. Uma nova execução abre o compacto mesmo que a barra tenha sido o último modo usado.
+- A preferência de cantos retos do DWM evita que o Windows 11 recorte as pontas da faixa azul; o layout usa alinhamento a pixels. Em sistemas anteriores, o atributo opcional pode não existir.
 - Após a revisão visual, a barra de 420 × 44 separa temperatura e estado na faixa superior da identidade do equipamento na faixa inferior, com linha azul entre elas. A largura continua ajustável; não foi adicionada coleta de tráfego.
 
 ## Diagnóstico e ensaios
@@ -27,7 +28,7 @@
 
 - EXE: `publish/1.0.2-win-x64/BCThermal.exe`.
 - ZIP: `dist/BC-Monitoramento-1.0.2-win-x64.zip`.
-- SHA-256 do ZIP: `45AB60CBD9C745A17B8FF3CDC1E1775403C51042B56130A6F120BC71DC00C63E` (também em `dist/BC-Monitoramento-1.0.2-win-x64.zip.sha256`).
+- SHA-256 do ZIP: `575A2CB1A5F99114A0255644FAC81BE42CA6EFF8709B7EE53FCA33F1B9ECBCA6` (também em `dist/BC-Monitoramento-1.0.2-win-x64.zip.sha256`).
 
 ## Limites da validação
 
