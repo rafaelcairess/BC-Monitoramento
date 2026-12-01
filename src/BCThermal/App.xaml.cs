@@ -31,11 +31,22 @@ public partial class App : Application
             return;
         }
 
-        var window = new MainWindow();
-        MainWindow = window;
-        _pipeStop = new CancellationTokenSource();
-        _pipeTask = ListenAsync(_pipeStop.Token);
-        window.Show();
+        try
+        {
+            var window = new MainWindow();
+            MainWindow = window;
+            _pipeStop = new CancellationTokenSource();
+            _pipeTask = ListenAsync(_pipeStop.Token);
+            window.Show();
+        }
+        catch (Exception ex)
+        {
+            LocalLog.Error("Falha ao iniciar o aplicativo", ex);
+            MessageBox.Show("Não foi possível iniciar o BC Monitoramento. Verifique a instalação e as configurações locais. " +
+                "Detalhes foram registrados em %LOCALAPPDATA%\\BCThermal.",
+                "BC Monitoramento", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
     }
 
     private static void NotifyExisting()

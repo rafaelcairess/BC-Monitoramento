@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Diagnostics;
 using System.Windows;
 using BCThermal.Core.Models;
 using BCThermal.Core.Services;
@@ -9,7 +10,9 @@ namespace BCThermal;
 public partial class SettingsWindow : Window
 {
     private readonly Func<string> _diagnosticProvider;
+    private readonly bool _trayHintShown;
     private string? _testResult;
+    private Uri? _releaseNotes;
     private sealed record SimulationChoice(string Name, SimulationScenario Value);
     private static readonly SimulationChoice[] Choices =
     [
@@ -24,6 +27,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(AppSettings current, string community, Func<string> diagnosticProvider)
     {
         _diagnosticProvider = diagnosticProvider;
+        _trayHintShown = current.TrayHintShown;
         InitializeComponent();
         SourceInitialized += (_, _) => WindowPlacementStore.ApplyDarkCaption(this);
         Loaded += (_, _) =>
@@ -62,6 +66,7 @@ public partial class SettingsWindow : Window
         ScenarioBox.SelectedItem = Choices.First(choice => choice.Value == current.Scenario);
         TopmostCheck.IsChecked = current.AlwaysOnTop;
         StartupCheck.IsChecked = WindowsStartupService.IsEnabled();
+        InstalledVersionText.Text = $"Versão instalada: {ReleaseUpdateService.InstalledVersion.ToString(3)}";
         RefreshDiagnostic();
     }
 
@@ -99,7 +104,8 @@ public partial class SettingsWindow : Window
             SimulationEnabled = SimulationCheck.IsChecked == true,
             Scenario = (ScenarioBox.SelectedItem as SimulationChoice)?.Value ?? SimulationScenario.Stable,
             AlwaysOnTop = TopmostCheck.IsChecked == true,
-            StartWithWindows = StartupCheck.IsChecked == true
+            StartWithWindows = StartupCheck.IsChecked == true,
+            TrayHintShown = _trayHintShown
         };
         var errors = ThermalRules.Validate(settings);
         if (!settings.SimulationEnabled && string.IsNullOrWhiteSpace(Community))
@@ -175,4 +181,39 @@ public partial class SettingsWindow : Window
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        CheckUpdatesButton.IsEnabled = false;
+        ReleaseNotesLink.Visibility = Visibility.Collapsed;
+        AvailableVersionText.Text = "Consultando versões publicadas...";
+        try
+        {
+            var release = await ReleaseUpdateService.CheckAsync(IncludePrereleaseCheck.IsChecked == true);
+            if (release is null)
+            {
+                AvailableVersionText.Text = "Nenhuma versão elegível encontrada.";
+                return;
+            }
+            _releaseNotes = release.NotesUrl;
+            ReleaseNotesLink.Visibility = Visibility.Visible;
+            var kind = release.Prerelease ? "versão de teste" : "versão estável";
+            AvailableVersionText.Text = release.Version > ReleaseUpdateService.InstalledVersion
+                ? $"Disponível: {release.Version.ToString(3)} ({kind}). Instale pelo script Atualizar-BC.ps1 após ler as notas."
+                : $"Sem atualização: {release.Version.ToString(3)} é a versão mais recente ({kind}).";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            LocalLog.Error("Falha ao verificar atualizações", ex);
+            AvailableVersionText.Text = "Não foi possível consultar o GitHub agora. O monitoramento continua normalmente.";
+        }
+        finally { CheckUpdatesButton.IsEnabled = true; }
+    }
+
+    private void ReleaseNotes_Click(object sender, RoutedEventArgs e)
+    {
+        if (_releaseNotes is null) return;
+        try { Process.Start(new ProcessStartInfo(_releaseNotes.AbsoluteUri) { UseShellExecute = true }); }
+        catch (Exception ex) { LocalLog.Error("Falha ao abrir notas da versão", ex); }
+    }
 }

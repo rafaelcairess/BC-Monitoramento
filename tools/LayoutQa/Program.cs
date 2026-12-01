@@ -22,6 +22,7 @@ internal static class Program
         app.InitializeComponent();
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         CheckRealModeFailure();
+        CheckReleaseSelection();
         var output = Path.Combine(AppContext.BaseDirectory, "results");
         Directory.CreateDirectory(output);
         var modesPath = Path.Combine(output, "window-modes-qa.json");
@@ -261,6 +262,19 @@ internal static class Program
                 writable.SetValue(name, original, kind);
             }
         }
+    }
+
+    private static void CheckReleaseSelection()
+    {
+        const string releases = """
+            [{"tag_name":"v1.0.1","html_url":"https://github.com/rafaelcairess/BC-Monitoramento/releases/tag/v1.0.1","prerelease":true,"draft":false},
+             {"tag_name":"v1.0.0","html_url":"https://github.com/rafaelcairess/BC-Monitoramento/releases/tag/v1.0.0","prerelease":false,"draft":false},
+             {"tag_name":"v9.0.0","html_url":"https://example.com/falso","prerelease":false,"draft":false}]
+            """;
+        if (ReleaseUpdateService.Parse(releases, false)?.Version != new Version(1, 0, 0) ||
+            ReleaseUpdateService.Parse(releases, true)?.Version != new Version(1, 0, 1))
+            throw new Exception("Seleção de versão estável ou de teste falhou.");
+        Console.WriteLine("Seleção de Releases: estável, pré-lançamento e URL inválida verificados.");
     }
 
     private static void CheckRealModeFailure()

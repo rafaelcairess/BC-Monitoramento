@@ -61,6 +61,18 @@
                 <ComboBox x:Name="ScenarioBox" DisplayMemberPath="Name" Background="#F0F1F2" Foreground="#191B1E" Padding="5" Margin="0,3,0,11"/>
                 <CheckBox x:Name="TopmostCheck" Content="Sempre no topo" Margin="0,5,0,14"/>
                 <CheckBox x:Name="StartupCheck" Content="Iniciar com o Windows (usuário atual)" Margin="0,0,0,14"/>
+                <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,8" Margin="0,4,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Atualizações" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="InstalledVersionText" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,7,0,0"/>
+                        <CheckBox x:Name="IncludePrereleaseCheck" Content="Incluir versões de teste" Margin="0,9,0,0"/>
+                        <Button x:Name="CheckUpdatesButton" Content="Verificar atualizações" HorizontalAlignment="Left" Click="CheckUpdates_Click"/>
+                        <TextBlock x:Name="AvailableVersionText" TextWrapping="Wrap" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,8,0,0"/>
+                        <TextBlock x:Name="ReleaseNotesLink" Visibility="Collapsed" Margin="0,7,0,0">
+                            <Hyperlink Click="ReleaseNotes_Click">Ver notas da versão</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
                 <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,0,0,12"/>
             </StackPanel>
         </ScrollViewer>

@@ -37,6 +37,7 @@ public partial class MainWindow : Window
         DashboardView.LessRequested += (_, _) => CollapseDashboard();
         DashboardView.SettingsRequested += (_, _) => OpenSettings();
         DashboardView.TopmostRequested += (_, _) => ToggleTopmost();
+        DashboardView.FanVisibilityChanged += (_, _) => UpdateFanAnimations();
         _fanTimer.Tick += (_, _) => { foreach (var fan in DashboardView.Fans) fan.Advance(); };
         SourceInitialized += (_, _) =>
         {
@@ -248,7 +249,7 @@ public partial class MainWindow : Window
 
     private void UpdateFanAnimations()
     {
-        var enabled = _expanded && WindowState != WindowState.Minimized && IsVisible;
+        var enabled = _expanded && WindowState != WindowState.Minimized && IsVisible && DashboardView.AreFansVisible;
         if (enabled) _fanTimer.Start(); else _fanTimer.Stop();
         foreach (var fan in DashboardView.Fans)
         {
@@ -301,11 +302,24 @@ public partial class MainWindow : Window
         OpenSettings();
     }
 
-    private void CheckUpdatesFromTray()
+    private async void CheckUpdatesFromTray()
     {
         RestoreFromTray();
-        MessageBox.Show("Verificação de atualizações em preparação.", "BC Monitoramento",
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        try
+        {
+            var release = await ReleaseUpdateService.CheckAsync(false);
+            var message = release is null ? "Nenhuma versão estável encontrada." :
+                release.Version > ReleaseUpdateService.InstalledVersion
+                    ? $"Versão estável {release.Version.ToString(3)} disponível. Consulte as notas e use Atualizar-BC.ps1 para instalar."
+                    : "Nenhuma atualização estável disponível. Versões de teste podem ser consultadas em Configurações.";
+            MessageBox.Show(this, message, "BC Monitoramento", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            LocalLog.Error("Falha ao verificar atualizações", ex);
+            MessageBox.Show(this, "Não foi possível consultar o GitHub agora. O monitoramento continua normalmente.",
+                "BC Monitoramento", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
     }
 
     public async Task ExitApplicationAsync()

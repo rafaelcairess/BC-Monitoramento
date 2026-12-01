@@ -8,12 +8,24 @@ public partial class ExpandedDashboardView : UserControl
     public event EventHandler? LessRequested;
     public event EventHandler? SettingsRequested;
     public event EventHandler? TopmostRequested;
+    public event EventHandler? FanVisibilityChanged;
     public IReadOnlyList<FanVisual> Fans => FanControl.Fans;
+    public bool AreFansVisible
+    {
+        get
+        {
+            if (!IsVisible || DashboardScroll.ViewportHeight <= 0 || FanPanel.ActualHeight <= 0) return false;
+            var bounds = FanPanel.TransformToAncestor(DashboardScroll)
+                .TransformBounds(new Rect(0, 0, FanPanel.ActualWidth, FanPanel.ActualHeight));
+            return bounds.IntersectsWith(new Rect(0, 0, DashboardScroll.ViewportWidth, DashboardScroll.ViewportHeight));
+        }
+    }
 
     public ExpandedDashboardView()
     {
         InitializeComponent();
         SizeChanged += (_, _) => UpdateResponsive();
+        DashboardScroll.ScrollChanged += (_, _) => FanVisibilityChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void UpdateResponsive()
