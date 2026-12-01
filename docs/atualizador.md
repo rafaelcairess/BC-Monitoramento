@@ -1,6 +1,12 @@
 # Atualização pelo PowerShell
 
-Para a candidata 1.0.2, após sua publicação e aprovação visual, a instalação informada pelo operador é `C:\Outros\BCThermal`. Use `-Version 1.0.2` para selecionar a pré-release. As instruções abaixo de 1.0.1 permanecem como referência para aquela versão.
+Para atualizar a instalação informada pelo operador em `C:\Outros\BCThermal` para a pré-release 1.0.2, execute o atualizador local pela mesma conta Windows que usa o monitor:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Outros\BCThermal\Atualizar-BC.ps1" -InstallDir "C:\Outros\BCThermal" -Version 1.0.2
+```
+
+Se `Atualizar-BC.ps1` não estiver nessa pasta, extraia-o do ZIP da Release para `C:\Outros` e substitua apenas o caminho após `-File`. As instruções abaixo da 1.0.1 permanecem como referência histórica.
 
 O `Atualizar-BC.ps1` acompanha o ZIP da versão 1.0.1 e pode ser executado com Windows PowerShell 5.1, pela mesma conta e sessão Windows que executam o monitor. Não exige Git, SDK ou token. A instalação pode ser identificada pelo processo, pela pasta do script ou dentro de `C:\Outros`; use `-InstallDir` se houver ambiguidade.
 

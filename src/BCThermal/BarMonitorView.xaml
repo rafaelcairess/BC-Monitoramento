@@ -5,8 +5,7 @@
              Background="#30353A">
     <Grid x:Name="BarRoot" MouseLeftButtonDown="Bar_MouseLeftButtonDown">
         <Grid.RowDefinitions>
-            <RowDefinition Height="17"/>
-            <RowDefinition Height="4"/>
+            <RowDefinition Height="18"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid Background="#151719">
@@ -28,8 +27,7 @@
                        Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center"
                        Margin="0,0,8,0"/>
         </Grid>
-        <Border Grid.Row="1" Background="#0DAEEB"/>
-        <Grid Grid.Row="2" Background="#30353A">
+        <Grid Grid.Row="1" Background="#30353A">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>

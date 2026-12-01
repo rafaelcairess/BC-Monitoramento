@@ -35,7 +35,7 @@ internal static class Program
         window.Show();
         Pump();
         if (window.WindowStyle != WindowStyle.None ||
-            Field<Grid>(window, "CompactCaption").Visibility != Visibility.Visible)
+            Field<Grid>(window, "MinimalCaption").Visibility != Visibility.Visible)
             throw new Exception("Cabeçalho compacto personalizado não foi aplicado.");
         var compact = Control<CompactMonitorView>(window, "CompactView");
         var dashboard = Control<ExpandedDashboardView>(window, "DashboardView");
@@ -97,6 +97,16 @@ internal static class Program
         more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Pump();
         if (!window.IsExpanded) throw new Exception("Não expandiu.");
+        if (Field<Grid>(window, "MinimalCaption").Visibility != Visibility.Visible)
+            throw new Exception("Cabeçalho mínimo ausente no dashboard expandido.");
+        actualModel.Settings.TrayHintShown = true;
+        Field<Button>(window, "HeaderCloseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Pump();
+        if (window.IsVisible) throw new Exception("O X expandido não ocultou na bandeja.");
+        window.RestoreFromTray();
+        Pump();
+        if (!window.IsVisible || !window.IsExpanded)
+            throw new Exception("Dashboard não voltou da bandeja.");
         Console.WriteLine($"first expanded: {window.Width:0}x{window.Height:0} at {window.Left:0},{window.Top:0}");
         foreach (var (width, height) in new[] { (640, 480), (960, 720), (1200, 800) })
         {
@@ -220,7 +230,7 @@ internal static class Program
         AssertInside(window, new WindowPlacementStore(oldPath).GetCurrentWorkArea(window));
         Console.WriteLine($"offscreen recovery: {window.Left:0},{window.Top:0}");
         actualModel.Settings.TrayHintShown = true;
-        Field<Button>(window, "CompactCloseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Field<Button>(window, "HeaderCloseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Pump();
         if (window.IsVisible) throw new Exception("O X compacto não ocultou o monitoramento na bandeja.");
         window.RestoreFromTray();
@@ -234,7 +244,7 @@ internal static class Program
         restored.Show();
         Pump();
         Console.WriteLine($"restart compact: {restored.Width:0}x{restored.Height:0} at {restored.Left:0},{restored.Top:0}");
-        if (restored.IsExpanded || Field<Grid>(restored, "CompactCaption").Visibility != Visibility.Visible)
+        if (restored.IsExpanded || Field<Grid>(restored, "MinimalCaption").Visibility != Visibility.Visible)
             throw new Exception("Reiniciou na barra ou no painel em vez do monitor compacto.");
         var storedExpanded = new DualModePlacementStore(modesPath).Load(MonitorViewMode.Expanded);
         if (storedExpanded is null) throw new Exception("Dimensões do painel não persistiram.");

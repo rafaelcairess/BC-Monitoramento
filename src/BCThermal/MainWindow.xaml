@@ -9,16 +9,12 @@
         UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <Grid x:Name="CompactCaption" Height="24" Visibility="Collapsed">
-            <Grid.RowDefinitions><RowDefinition Height="4"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <Border Background="#0DAEEB" SnapsToDevicePixels="True"/>
-            <Grid Grid.Row="1" Background="#30353A">
-                <Button x:Name="CompactCloseButton" Style="{StaticResource PlainButton}" Content="×"
-                        HorizontalAlignment="Right" Width="26" Height="20" FontSize="16"
-                        Padding="0" Background="Transparent" BorderThickness="0" ToolTip="Ocultar na bandeja"
-                        AutomationProperties.Name="Ocultar na bandeja" Click="CompactClose_Click"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
-            </Grid>
+        <Grid x:Name="MinimalCaption" Height="24" Background="#30353A" Visibility="Collapsed">
+            <Button x:Name="HeaderCloseButton" Style="{StaticResource PlainButton}" Content="×"
+                    HorizontalAlignment="Right" Width="26" Height="24" FontSize="16"
+                    Padding="0" Background="Transparent" BorderThickness="0" ToolTip="Ocultar na bandeja"
+                    AutomationProperties.Name="Ocultar na bandeja" Click="HeaderClose_Click"
+                    shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
         </Grid>
         <local:BarMonitorView x:Name="BarView" Grid.Row="1" Visibility="Collapsed"/>
         <local:CompactMonitorView x:Name="CompactView" Grid.Row="1"/>

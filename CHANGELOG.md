@@ -1,13 +1,13 @@
 # Histórico de versões
 
-## 1.0.2 — candidata a pré-release
+## 1.0.2 — pré-release
 
 - Gráficos com linhas finas, escalas e legendas de sensores e limites da Placa 1; o compacto mostra graduações e horário intermediário quando há espaço.
 - Estatísticas do período selecionado e cobertura com deduplicação de coletas próximas, indicação de leituras indisponíveis e aviso de amostra insuficiente.
 - Redução visual preserva extremos, primeira e última leitura e lacunas; o dashboard 960 × 720 acomoda ventoinhas e energia na captura local.
 - Diagnóstico SNMP sanitizado informa etapa, duração em milissegundos, causas internas e código de socket. A comunicação da 1.0.1 voltou a funcionar; a causa da falha temporária permanece desconhecida.
 - O monitor abre na janela compacta mesmo após uso do modo barra; o cabeçalho compacto tem apenas o X, que oculta o aplicativo na bandeja sem interromper a coleta.
-- A faixa azul do cabeçalho compacto usa alinhamento a pixels e cantos retos no Windows 11 para manter a borda superior uniforme.
+- Cabeçalhos compacto e expandido em grafite, sem título, ícone ou faixa decorativa; ambos têm apenas um X para ocultar na bandeja.
 
 ## 1.0.1 — 01/12/2026 (pré-release)
 

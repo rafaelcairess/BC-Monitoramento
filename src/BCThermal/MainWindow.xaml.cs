@@ -41,13 +41,11 @@ public partial class MainWindow : Window
         _fanTimer.Tick += (_, _) => { foreach (var fan in DashboardView.Fans) fan.Advance(); };
         SourceInitialized += (_, _) =>
         {
-            WindowPlacementStore.ApplyDarkCaption(this);
             HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WindowMessageHook);
-            // The bar is an optional live view, never the startup window.
-            _mode = _modePlacement.LastMode is MonitorViewMode.Bar
-                ? MonitorViewMode.Compact : _modePlacement.LastMode;
-            _returnMode = _modePlacement.ReturnMode;
-            _expanded = _mode == MonitorViewMode.Expanded;
+            // Always show temperatures on startup; saved bounds remain independent for each mode.
+            _mode = MonitorViewMode.Compact;
+            _returnMode = MonitorViewMode.Compact;
+            _expanded = false;
             ShowModeView();
             ApplyChrome();
             var saved = _modePlacement.Load(_mode);
@@ -142,7 +140,7 @@ public partial class MainWindow : Window
 
     private void ShowModeView()
     {
-        CompactCaption.Visibility = _mode == MonitorViewMode.Compact ? Visibility.Visible : Visibility.Collapsed;
+        MinimalCaption.Visibility = _mode == MonitorViewMode.Bar ? Visibility.Collapsed : Visibility.Visible;
         BarView.Visibility = _mode == MonitorViewMode.Bar ? Visibility.Visible : Visibility.Collapsed;
         CompactView.Visibility = _mode == MonitorViewMode.Compact ? Visibility.Visible : Visibility.Collapsed;
         DashboardView.Visibility = _mode == MonitorViewMode.Expanded ? Visibility.Visible : Visibility.Collapsed;
@@ -150,25 +148,16 @@ public partial class MainWindow : Window
 
     private void ApplyChrome()
     {
-        if (_mode is MonitorViewMode.Bar or MonitorViewMode.Compact)
+        WindowStyle = WindowStyle.None;
+        WindowChrome.SetWindowChrome(this, new WindowChrome
         {
-            WindowStyle = WindowStyle.None;
-            WindowChrome.SetWindowChrome(this, new WindowChrome
-            {
-                CaptionHeight = _mode == MonitorViewMode.Compact ? 24 : 44,
-                ResizeBorderThickness = new Thickness(5),
-                GlassFrameThickness = new Thickness(0), UseAeroCaptionButtons = false
-            });
-        }
-        else
-        {
-            WindowChrome.SetWindowChrome(this, null);
-            WindowStyle = WindowStyle.SingleBorderWindow;
-        }
-        WindowPlacementStore.ApplySquareCorners(this, _mode is MonitorViewMode.Compact or MonitorViewMode.Bar);
+            CaptionHeight = _mode == MonitorViewMode.Bar ? 44 : 24,
+            ResizeBorderThickness = new Thickness(5),
+            GlassFrameThickness = new Thickness(0), UseAeroCaptionButtons = false
+        });
     }
 
-    private void CompactClose_Click(object sender, RoutedEventArgs e) => Close();
+    private void HeaderClose_Click(object sender, RoutedEventArgs e) => Close();
 
     private void ApplyModeBounds(ModeBounds bounds, MonitorViewMode mode)
     {

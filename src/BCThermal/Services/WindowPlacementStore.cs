@@ -82,14 +82,6 @@ public sealed class WindowPlacementStore
         _ = DwmSetWindowAttribute(new WindowInteropHelper(window).Handle, 20, ref value, sizeof(int));
     }
 
-    public static void ApplySquareCorners(Window window, bool square)
-    {
-        // Windows 11 can round custom chrome and clip the thin accent along its top edge.
-        // Windows Server 2022 may not support this attribute; the call is optional there.
-        var preference = square ? 1 : 0; // DWMWCP_DONOTROUND / DWMWCP_DEFAULT.
-        _ = DwmSetWindowAttribute(new WindowInteropHelper(window).Handle, 33, ref preference, sizeof(int));
-    }
-
     private static NativePlacement CreatePlacement() => new() { Length = Marshal.SizeOf<NativePlacement>() };
 
     private static NativeRect GetWorkArea(IntPtr monitor)
