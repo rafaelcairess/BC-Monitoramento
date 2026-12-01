@@ -49,8 +49,8 @@ public sealed partial class MainViewModel
     public string HistoryStatsText { get; private set; } = "Aguardando histórico.";
     public bool HasChartData => _hasChartData;
     public string HistoryDataMessage { get; private set; } = "Aguardando leituras da Placa 1 neste período.";
-    public PointCollection SparklinePoints { get; private set; } = [];
-    public bool HasSparkline => SparklinePoints.Count >= 2;
+    public IReadOnlyList<IReadOnlyList<HistoryPoint>> CompactHistorySegments { get; private set; } = [];
+    public DateTimeOffset CompactChartEnd { get; private set; } = DateTimeOffset.Now;
     public bool ShowCpu { get => _showCpu; set { _showCpu = value; RebuildChart(); Notify(nameof(ShowCpu)); } }
     public bool ShowBoard2 { get => _showBoard2; set { _showBoard2 = value; RebuildChart(); Notify(nameof(ShowBoard2)); } }
     public int HistoryMinutes => _historyMinutes;
@@ -293,18 +293,11 @@ public sealed partial class MainViewModel
 
     private void BuildSparkline()
     {
-        var points = HistorySeriesBuilder.Segments(_recent, row => row.Board1,
-            TimeSpan.FromSeconds(Settings.HistoryWriteSeconds), 80).LastOrDefault();
-        if (points is null || points.Count < 2) { SparklinePoints = []; Notify(nameof(SparklinePoints)); Notify(nameof(HasSparkline)); return; }
-        var minimum = points.Min(item => item.Value) - 0.5;
-        var maximum = points.Max(item => item.Value) + 0.5;
-        var first = points[0].Timestamp;
-        var span = Math.Max(1, (points[^1].Timestamp - first).TotalSeconds);
-        SparklinePoints = new PointCollection(points.Select(point => new Point(
-            200 * (point.Timestamp - first).TotalSeconds / span,
-            32 - 30 * (point.Value - minimum) / (maximum - minimum))));
-        Notify(nameof(SparklinePoints));
-        Notify(nameof(HasSparkline));
+        CompactChartEnd = DateTimeOffset.Now;
+        CompactHistorySegments = HistorySeriesBuilder.Segments(_recent, row => row.Board1,
+            TimeSpan.FromSeconds(Settings.HistoryWriteSeconds), 80);
+        Notify(nameof(CompactChartEnd));
+        Notify(nameof(CompactHistorySegments));
     }
 
     private double? HardwareValue(string oid) => _snapshot?.IsOnline == true && _hardware?.IsOnline == true ? _hardware.Value(oid) : null;

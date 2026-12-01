@@ -23,7 +23,7 @@ public partial class CompactMonitorView : UserControl
         var wide = ActualWidth >= 500 && ActualHeight <= 260;
         WideLayout.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
         NarrowLayout.Visibility = wide ? Visibility.Collapsed : Visibility.Visible;
-        var showChart = !wide && ActualHeight >= 255 && ActualWidth >= 280;
+        var showChart = !wide && ActualHeight >= 300 && ActualWidth >= 280;
         SparklineRegion.Visibility = showChart ? Visibility.Visible : Visibility.Collapsed;
         CompactRoot.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
         AnalysisText.Visibility = !wide && ActualHeight >= 190 ? Visibility.Visible : Visibility.Collapsed;

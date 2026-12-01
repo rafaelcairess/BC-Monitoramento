@@ -18,7 +18,8 @@ Desenvolvimento iniciado em 01/12/2026. A versão 1.0.0 permanece publicada; nen
 
 - [x] Ler regras, design, documentação e código principal; preservar a Release 1.0.0.
 - [x] Identificar os caminhos que podem atrasar coleta e gravação.
-- [ ] Corrigir gráficos compacto e expandido; medir cobertura de histórico.
+- [x] Corrigir a escala e a proporcionalidade temporal do gráfico compacto; conferir capturas no LayoutQa.
+- [ ] Melhorar o gráfico expandido e medir cobertura de histórico.
 - [ ] Melhorar análise térmica e apresentação do equipamento.
 - [ ] Implementar modo barra, bandeja e instância única.
 - [ ] Revisar erros, publicação em executável único e atualizador PowerShell.
