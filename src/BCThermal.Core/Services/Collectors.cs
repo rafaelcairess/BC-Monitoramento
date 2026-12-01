@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
+using System.Diagnostics;
 using BCThermal.Core.Models;
 using Lextm.SharpSnmpLib;
 using Lextm.SharpSnmpLib.Messaging;
@@ -29,10 +30,13 @@ public sealed class SnmpCollector : IThermalCollector
         var request = new GetRequestMessage(Messenger.RequestCounter.NextId, VersionCode.V2,
             new OctetString(community), variables);
         ISnmpMessage message;
+        var started = Stopwatch.GetTimestamp();
         try { message = await request.GetResponseAsync(endpoint, socket).WaitAsync(timeout.Token).ConfigureAwait(false); }
         catch (Exception ex) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested &&
                                    ex is OperationCanceledException or ObjectDisposedException or SocketException)
         { throw new System.TimeoutException("Tempo limite da consulta SNMP.", ex); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        { throw new SnmpQueryException("GET térmico / aguardar resposta UDP", (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds, ex); }
         if (message.Pdu().ErrorStatus.ToInt32() != 0)
             throw new InvalidOperationException("A resposta SNMP indicou erro.");
         var response = message.Variables();

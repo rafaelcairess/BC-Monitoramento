@@ -107,7 +107,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             return $"BC Monitoramento — diagnóstico SNMP\nModo: {Mode}\nEstado: {Connection}\n" +
                 $"Última tentativa: {attempt}\nÚltima resposta bem-sucedida com Placa 1: {success}\n" +
                 $"Intervalo entre tentativas: {_lastPollGap?.TotalSeconds.ToString("0.#", CultureInfo.GetCultureInfo("pt-BR")) ?? "—"} s · " +
-                $"duração da última coleta: {_lastPollDuration?.TotalSeconds.ToString("0.#", CultureInfo.GetCultureInfo("pt-BR")) ?? "—"} s\n" +
+                $"duração da última coleta: {_lastPollDuration?.TotalMilliseconds.ToString("0", CultureInfo.GetCultureInfo("pt-BR")) ?? "—"} ms\nRuntime: {SnmpErrorSummary.Runtime}\n" +
                 $"Histórico — última gravação: {(_lastHistorySuccess is null ? "Nenhuma" : _lastHistorySuccess.Value.ToString("dd/MM/yyyy HH:mm:ss"))} · erro: {_historyError ?? "Nenhum"}\n" +
                 $"Comunicação: {_detail}\nÚltimo erro de comunicação: {_lastCommunicationError ?? "Nenhum"}\n" +
                 $"Compatibilidade: {CompatibilityWarning ?? "Sem incompatibilidade detectada."}\n\n" +
@@ -186,7 +186,12 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             LocalLog.Error("Falha na coleta", ex);
-            if (version == _settingsVersion) SetOffline($"Falha na consulta SNMP ({ex.GetType().Name}).");
+            if (version == _settingsVersion)
+            {
+                SetOffline($"Falha na consulta SNMP ({ex.GetType().Name}).");
+                _lastCommunicationError = $"{DateTimeOffset.Now:dd/MM/yyyy HH:mm:ss} · {SnmpErrorSummary.Format(ex)} · " +
+                    $"coleta {(long)Stopwatch.GetElapsedTime(started).TotalMilliseconds} ms";
+            }
         }
         finally
         {

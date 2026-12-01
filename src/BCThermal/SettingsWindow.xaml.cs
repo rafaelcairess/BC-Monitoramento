@@ -148,7 +148,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             LocalLog.Error("Falha no teste SNMP", ex);
-            Feedback.Text = $"Teste sem resposta válida ({ex.GetType().Name}). Verifique IP, porta, comunidade, rede e timeout.";
+            Feedback.Text = $"Teste sem resposta válida: {SnmpErrorSummary.Format(ex)}. Verifique IP, porta, comunidade, rede e timeout.";
             _testResult = $"{DateTimeOffset.Now:dd/MM/yyyy HH:mm:ss}: {Feedback.Text}";
         }
         finally { TestButton.IsEnabled = true; RefreshDiagnostic(); }

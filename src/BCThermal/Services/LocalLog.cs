@@ -10,11 +10,11 @@ public static class LocalLog
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BCThermal", "errors.log");
 
     public static void Error(string message, Exception exception)
-        => Write($"{message}: {exception.GetType().Name}");
+        => Write($"{message}: {SnmpErrorSummary.Format(exception)}");
 
     public static void Event(MonitorLogEvent kind) => Write(kind switch
     {
-        MonitorLogEvent.ApplicationStarted => "Aplicativo iniciado",
+        MonitorLogEvent.ApplicationStarted => $"Aplicativo iniciado; {SnmpErrorSummary.Runtime}",
         MonitorLogEvent.ApplicationStopped => "Aplicativo encerrado",
         _ => "Intervalo de coleta acima do esperado"
     });
