@@ -140,6 +140,7 @@ public partial class MainWindow : Window
 
     private void ShowModeView()
     {
+        CompactCaption.Visibility = _mode == MonitorViewMode.Compact ? Visibility.Visible : Visibility.Collapsed;
         BarView.Visibility = _mode == MonitorViewMode.Bar ? Visibility.Visible : Visibility.Collapsed;
         CompactView.Visibility = _mode == MonitorViewMode.Compact ? Visibility.Visible : Visibility.Collapsed;
         DashboardView.Visibility = _mode == MonitorViewMode.Expanded ? Visibility.Visible : Visibility.Collapsed;
@@ -147,12 +148,13 @@ public partial class MainWindow : Window
 
     private void ApplyChrome()
     {
-        if (_mode == MonitorViewMode.Bar)
+        if (_mode is MonitorViewMode.Bar or MonitorViewMode.Compact)
         {
             WindowStyle = WindowStyle.None;
             WindowChrome.SetWindowChrome(this, new WindowChrome
             {
-                CaptionHeight = 36, ResizeBorderThickness = new Thickness(5),
+                CaptionHeight = _mode == MonitorViewMode.Compact ? 31 : 36,
+                ResizeBorderThickness = new Thickness(5),
                 GlassFrameThickness = new Thickness(0), UseAeroCaptionButtons = false
             });
         }
@@ -162,6 +164,11 @@ public partial class MainWindow : Window
             WindowStyle = WindowStyle.SingleBorderWindow;
         }
     }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void Maximize_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void CompactClose_Click(object sender, RoutedEventArgs e) => Close();
 
     private void ApplyModeBounds(ModeBounds bounds, MonitorViewMode mode)
     {

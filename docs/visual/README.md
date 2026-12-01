@@ -1,6 +1,6 @@
 # Revisão visual dos três modos
 
-As capturas mostram a área cliente renderizada pelo WPF. A barra de título nativa fica fora da imagem. Os estados compactos usam dados de prévia marcados como simulação; o painel expandido usa o `MainViewModel` em simulação. Nenhuma captura consulta o MikroTik.
+As capturas mostram a área cliente renderizada pelo WPF. A barra de título personalizada do compacto está incluída; a barra nativa do expandido fica fora da imagem. Os estados compactos usam dados de prévia marcados como simulação; o painel expandido usa o `MainViewModel` em simulação. Nenhuma captura consulta o MikroTik.
 
 ## Monitor compacto
 

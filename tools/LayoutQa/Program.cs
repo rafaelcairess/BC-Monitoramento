@@ -34,6 +34,9 @@ internal static class Program
         var window = CreateWindow(modesPath, oldPath);
         window.Show();
         Pump();
+        if (window.WindowStyle != WindowStyle.None ||
+            Field<Grid>(window, "CompactCaption").Visibility != Visibility.Visible)
+            throw new Exception("Cabeçalho compacto personalizado não foi aplicado.");
         var compact = Control<CompactMonitorView>(window, "CompactView");
         var dashboard = Control<ExpandedDashboardView>(window, "DashboardView");
         var more = (Button)compact.FindName("MoreButton")!;
