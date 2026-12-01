@@ -239,6 +239,12 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AlwaysOnTop)));
     }
 
+    public void MarkTrayHintShown()
+    {
+        Settings.TrayHintShown = true;
+        _store.Save(Settings, Community);
+    }
+
     private void Refresh()
     {
         foreach (var name in new[] { nameof(DeviceName), nameof(Mode), nameof(ModeShort), nameof(Connection), nameof(ConnectionBrush), nameof(BoardTemperature),

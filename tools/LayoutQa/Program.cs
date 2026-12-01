@@ -55,6 +55,21 @@ internal static class Program
                 Capture(window, Path.Combine(output, "compact-300x240-150dpi.png"), 144);
             }
         }
+        window.Width = 300;
+        window.Height = 240;
+        Pump();
+        var beforeBar = new Rect(window.Left, window.Top, window.Width, window.Height);
+        typeof(MainWindow).GetMethod("ToggleBar", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, null);
+        Pump();
+        if (window.Height is < 38 or > 44 || window.WindowStyle != WindowStyle.None)
+            throw new Exception("Modo barra fora das dimensões ou sem chrome compacto.");
+        Capture(window, Path.Combine(output, "bar-420x40.png"));
+        var hookArgs = new object[] { IntPtr.Zero, 0x00A3, new IntPtr(2), IntPtr.Zero, false };
+        typeof(MainWindow).GetMethod("WindowMessageHook", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(window, hookArgs);
+        Pump();
+        AssertBounds(window, beforeBar, "restauração após duplo clique na barra");
+        Console.WriteLine("bar mode: 40 DIP, double click and compact bounds restored");
         var actualModel = Field<MainViewModel>(window, "_viewModel");
         window.DataContext = actualModel;
         var sparkNow = DateTimeOffset.Now;
@@ -189,6 +204,13 @@ internal static class Program
         Pump();
         AssertInside(window, new WindowPlacementStore(oldPath).GetCurrentWorkArea(window));
         Console.WriteLine($"offscreen recovery: {window.Left:0},{window.Top:0}");
+        actualModel.Settings.TrayHintShown = true;
+        window.Close();
+        Pump();
+        if (window.IsVisible) throw new Exception("Fechar não ocultou o monitoramento na bandeja.");
+        window.RestoreFromTray();
+        Pump();
+        if (!window.IsVisible) throw new Exception("O monitoramento não voltou da bandeja.");
         window.Close();
 
         var restored = CreateWindow(modesPath, oldPath);
@@ -204,6 +226,13 @@ internal static class Program
         if (!restored.IsExpanded || Math.Abs(restored.Width - storedExpanded.Width) > 1)
             throw new Exception("Painel não restaurou dimensão salva após reiniciar.");
         Console.WriteLine($"restart expanded: {restored.Width:0}x{restored.Height:0}");
+        Field<TrayService>(window, "_tray").Dispose();
+        Field<TrayService>(restored, "_tray").Dispose();
+        typeof(MainWindow).GetField("_exitRequested", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(window, true);
+        typeof(MainWindow).GetField("_exitRequested", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(restored, true);
+        StopWithDispatcher(Field<MainViewModel>(window, "_viewModel"));
+        StopWithDispatcher(Field<MainViewModel>(restored, "_viewModel"));
+        window.Close();
         restored.Close();
         app.Shutdown();
     }
@@ -266,6 +295,14 @@ internal static class Program
         timer.Tick += (_, _) => { timer.Stop(); frame.Continue = false; };
         timer.Start();
         Dispatcher.PushFrame(frame);
+    }
+    private static void StopWithDispatcher(MainViewModel model)
+    {
+        var stop = model.StopAsync();
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!stop.IsCompleted && DateTime.UtcNow < deadline) Wait(50);
+        if (!stop.IsCompleted) throw new Exception("Encerramento do monitoramento excedeu 10 segundos.");
+        stop.GetAwaiter().GetResult();
     }
     private static void AssertBounds(Window window, Rect expected, string stage)
     {

@@ -160,7 +160,7 @@ public sealed class CompactHistoryPlot : FrameworkElement
     private void DrawLabel(DrawingContext drawing, string value, double x, double y, Brush brush,
         double size, bool rightAligned = false, bool centered = false)
     {
-        var text = new FormattedText(value, Pt, FlowDirection.LeftToRight,
+        var text = new FormattedText(value, Pt, System.Windows.FlowDirection.LeftToRight,
             new Typeface("Segoe UI"), size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
         if (rightAligned) x -= text.Width;
         if (centered) x -= text.Width / 2;

@@ -24,6 +24,6 @@ Desenvolvimento iniciado em 01/12/2026. A versão 1.0.0 permanece publicada; nen
 - [x] Melhorar horários, tooltips, estatísticas e visualização de lacunas do gráfico expandido; medir cobertura do trecho registrado.
 - [x] Evitar classificação estável com amostras esparsas; analisar trecho contínuo recente e informar a janela usada.
 - [x] Ampliar a imagem local do CCR1072 e centralizá-la quando não há metadados de modelo/RouterOS; manter a identidade SNMP independente.
-- [ ] Implementar modo barra, bandeja e instância única.
+- [x] Implementar modo barra, bandeja e instância única. LayoutQa verificou alternância, duplo clique, dimensões, restauração e ocultação. Em pasta limpa, somente o EXE iniciou; a segunda instância saiu e o comando local de encerramento respondeu OK.
 - [ ] Revisar erros, publicação em executável único e atualizador PowerShell.
 - [ ] Testar, documentar, auditar e publicar a pre-release 1.0.1.

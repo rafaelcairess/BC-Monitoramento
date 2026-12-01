@@ -59,4 +59,5 @@ public sealed class AppSettings
     public SimulationScenario Scenario { get; set; } = SimulationScenario.Stable;
     public bool AlwaysOnTop { get; set; }
     public bool StartWithWindows { get; set; }
+    public bool TrayHintShown { get; set; }
 }

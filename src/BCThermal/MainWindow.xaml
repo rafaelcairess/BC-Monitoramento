@@ -6,6 +6,7 @@
         Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource PrimaryTextBrush}"
         FontFamily="Segoe UI" WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display">
     <Grid>
+        <local:BarMonitorView x:Name="BarView" Visibility="Collapsed"/>
         <local:CompactMonitorView x:Name="CompactView"/>
         <local:ExpandedDashboardView x:Name="DashboardView" Visibility="Collapsed"/>
     </Grid>

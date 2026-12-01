@@ -4,18 +4,25 @@ using System.Windows;
 
 namespace BCThermal.Services;
 
-public enum MonitorViewMode { Compact, Expanded }
+public enum MonitorViewMode { Compact, Expanded, Bar }
 
 public sealed record ModeBounds(double Left, double Top, double Width, double Height, bool Maximized)
 {
     public Rect Rect => new(Left, Top, Width, Height);
     public bool IsValid => double.IsFinite(Left) && double.IsFinite(Top) &&
-        double.IsFinite(Width) && double.IsFinite(Height) && Width is >= 100 and <= 20000 && Height is >= 100 and <= 20000;
+        double.IsFinite(Width) && double.IsFinite(Height) && Width is >= 100 and <= 20000 && Height is >= 30 and <= 20000;
 }
 
 public sealed class DualModePlacementStore
 {
-    private sealed record SavedModes(ModeBounds? Compact, ModeBounds? Expanded);
+    private sealed class SavedModes
+    {
+        public ModeBounds? Compact { get; set; }
+        public ModeBounds? Expanded { get; set; }
+        public ModeBounds? Bar { get; set; }
+        public MonitorViewMode LastMode { get; set; } = MonitorViewMode.Compact;
+        public MonitorViewMode ReturnMode { get; set; } = MonitorViewMode.Compact;
+    }
     private readonly string _path;
 
     public DualModePlacementStore(string? path = null)
@@ -26,32 +33,61 @@ public sealed class DualModePlacementStore
 
     public ModeBounds? Load(MonitorViewMode mode)
     {
-        try
+        var saved = Read();
+        var bounds = mode switch
         {
-            if (!File.Exists(_path)) return null;
-            var saved = JsonSerializer.Deserialize<SavedModes>(File.ReadAllText(_path));
-            var bounds = mode == MonitorViewMode.Compact ? saved?.Compact : saved?.Expanded;
-            return bounds?.IsValid == true ? bounds : null;
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or ArgumentException)
-        {
-            LocalLog.Error("Falha ao ler posições dos modos", ex);
-            return null;
-        }
+            MonitorViewMode.Expanded => saved.Expanded,
+            MonitorViewMode.Bar => saved.Bar,
+            _ => saved.Compact
+        };
+        return bounds?.IsValid == true ? bounds : null;
     }
+
+    public MonitorViewMode LastMode => Read().LastMode;
+    public MonitorViewMode ReturnMode => Read().ReturnMode is MonitorViewMode.Expanded
+        ? MonitorViewMode.Expanded : MonitorViewMode.Compact;
 
     public void Save(MonitorViewMode mode, ModeBounds bounds)
     {
         if (!bounds.IsValid) return;
+        var saved = Read();
+        if (mode == MonitorViewMode.Bar) saved.Bar = bounds;
+        else if (mode == MonitorViewMode.Expanded) saved.Expanded = bounds;
+        else saved.Compact = bounds;
+        Write(saved);
+    }
+
+    public void SaveCurrent(MonitorViewMode mode, MonitorViewMode returnMode)
+    {
+        var saved = Read();
+        saved.LastMode = mode;
+        saved.ReturnMode = returnMode is MonitorViewMode.Expanded
+            ? MonitorViewMode.Expanded : MonitorViewMode.Compact;
+        Write(saved);
+    }
+
+    private SavedModes Read()
+    {
         try
         {
-            var compact = Load(MonitorViewMode.Compact);
-            var expanded = Load(MonitorViewMode.Expanded);
-            var next = mode == MonitorViewMode.Compact
-                ? new SavedModes(bounds, expanded) : new SavedModes(compact, bounds);
+            return File.Exists(_path)
+                ? JsonSerializer.Deserialize<SavedModes>(File.ReadAllText(_path)) ?? new SavedModes()
+                : new SavedModes();
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or ArgumentException)
+        {
+            LocalLog.Error("Falha ao ler posições dos modos", ex);
+            return new SavedModes();
+        }
+    }
+
+    private void Write(SavedModes saved)
+    {
+        try
+        {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             var temporary = _path + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(next));
+            File.WriteAllText(temporary, JsonSerializer.Serialize(saved));
             File.Move(temporary, _path, true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
