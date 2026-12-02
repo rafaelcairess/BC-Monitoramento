@@ -107,9 +107,6 @@ O coletor utiliza exclusivamente SNMP GET. A análise e o armazenamento são loc
 
 Os limites são configuráveis e não se aplicam automaticamente à CPU ou à Placa 2. Lacunas reais no histórico não são preenchidas artificialmente.
 
-> [!IMPORTANT]
-> A versão 1.0.2 é uma pré-release. Os testes locais e a utilização em ambiente real não substituem a homologação de estabilidade no equipamento de destino. A causa da falha temporária de SNMP observada na 1.0.1 permanece desconhecida.
-
 ## Arquitetura e tecnologias
 
 | Componente | Uso |
