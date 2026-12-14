@@ -1,6 +1,6 @@
 <div align="center">
 
-# BC Monitoramento
+# BC Watch
 
 **Monitoramento térmico de infraestrutura MikroTik, desenvolvido para a rotina de um NOC.**
 
@@ -26,15 +26,15 @@ Acompanhe temperaturas, ventilação, alimentação e tendências térmicas em u
 
 <br>
 
-<img src="docs/visual/expandido-simulacao.png" alt="Dashboard expandido do BC Monitoramento com sensores, histórico e análise térmica" width="100%">
+<img src="docs/visual/expandido-simulacao.png" alt="Dashboard expandido do BC Watch com sensores, histórico e análise térmica" width="100%">
 
 <sub>Captura de validação visual com dados simulados, sem informações da rede de produção.</sub>
 
 </div>
 
-## Por que o BC Monitoramento existe?
+## Por que o BC Watch existe?
 
-Em um provedor de internet, acompanhar a temperatura dos equipamentos pode ajudar a identificar condições de aquecimento antes que se tornem críticas. O BC Monitoramento nasceu de uma necessidade operacional da Barra Connect: manter as leituras térmicas de um CCR1072 visíveis ao lado das ferramentas de monitoramento já utilizadas no NOC.
+Em um provedor de internet, acompanhar a temperatura dos equipamentos pode ajudar a identificar condições de aquecimento antes que se tornem críticas. O BC Watch nasceu de uma necessidade operacional da Barra Connect: manter as leituras térmicas de um CCR1072 visíveis ao lado das ferramentas de monitoramento já utilizadas no NOC.
 
 O aplicativo consulta o equipamento via SNMP, registra o histórico localmente e apresenta tendências, sem depender de um serviço em nuvem. A análise é um apoio à investigação, não uma previsão garantida de falhas ou um diagnóstico do sistema de refrigeração.
 
@@ -169,4 +169,4 @@ O roteiro `dotnet run --project tools/LayoutQa/LayoutQa.csproj -c Release` verif
 
 Desenvolvido por **[Rafael Caires Pires](https://github.com/rafaelcairess)**, analista de NOC, com foco em redes, automação e infraestrutura.
 
-[LinkedIn](https://www.linkedin.com/in/rafael-caires-pires-58225b238) · [Reportar um problema](https://github.com/rafaelcairess/BC-Monitoramento/issues) · [Releases](https://github.com/rafaelcairess/BC-Monitoramento/releases)
+[LinkedIn](https://www.linkedin.com/in/rafaelcairesp/) · [Reportar um problema](https://github.com/rafaelcairess/BC-Monitoramento/issues) · [Releases](https://github.com/rafaelcairess/BC-Monitoramento/releases)
