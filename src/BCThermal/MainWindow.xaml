@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:BCThermal"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="BC Monitoramento" Icon="Assets/app.ico" Width="300" Height="240" MinWidth="240" MinHeight="200"
+        Title="BC Watch" Icon="Assets/app.ico" Width="300" Height="240" MinWidth="240" MinHeight="200"
         Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource PrimaryTextBrush}"
         FontFamily="Segoe UI" WindowStartupLocation="CenterScreen" TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
