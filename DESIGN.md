@@ -1,8 +1,8 @@
-# Design do BC Monitoramento
+# Design do BC Watch
 
 ## Direção
 
-Interface de operação para NOC: densa o suficiente para permanecer ao lado de outros monitores, legível à distância e sem decoração que concorra com o estado térmico. Nome visível: **BC Monitoramento**. Os nomes internos de projeto permanecem BCThermal.
+Interface de operação para NOC: densa o suficiente para permanecer ao lado de outros monitores, legível à distância e sem decoração que concorra com o estado térmico. Nome visível: **BC Watch**. Os nomes internos de projeto permanecem BCThermal.
 
 ## Paleta e tipografia
 
@@ -28,7 +28,7 @@ Usar Segoe UI. Cor semântica comunica estado em texto e marcas pequenas; não c
 - O diagnóstico técnico completo fica em **Configurações → Diagnóstico SNMP**, com relatório copiável sem credenciais. O dashboard não contém outra área de diagnóstico nem barras de rolagem aninhadas.
 - Entre 640 e 799 DIPs, o gráfico passa a ocupar a largura disponível; análise e energia ficam lado a lado, seguidas pelas quatro ventoinhas. A rolagem vertical aparece apenas quando o conteúdo não cabe na área restante.
 - Áreas de conteúdo usam linhas `Auto`; a região de investigação usa o espaço restante. O gráfico cresce com a altura do painel dentro de limites próprios. Não se usa `Viewbox` para adaptar a interface inteira.
-- O nome **BC Monitoramento** permanece no título interno da aplicação, na bandeja e nas configurações, mas não aparece nos cabeçalhos das janelas principal compacta e expandida. O compacto mostra a identidade no conteúdo e a barra a mostra na faixa inferior.
+- O nome **BC Watch** permanece no título interno da aplicação, na bandeja e nas configurações, mas não aparece nos cabeçalhos das janelas principal compacta e expandida. O compacto mostra a identidade no conteúdo e a barra a mostra na faixa inferior.
 
 ## Posição e redimensionamento
 
