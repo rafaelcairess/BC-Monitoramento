@@ -25,7 +25,7 @@
     <AssemblyVersion>1.0.2.0</AssemblyVersion>
     <FileVersion>1.0.2.0</FileVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <Product>BC Monitoramento</Product>
+    <Product>BC Watch</Product>
   </PropertyGroup>
 
 </Project>
